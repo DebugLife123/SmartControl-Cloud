@@ -28,19 +28,37 @@ async function ask() {
 <template>
   <section class="panel block">
     <h2>维修手册助手</h2>
-    <form class="formgrid" @submit.prevent="ask">
-      <label
-        >排查问题<input v-model="question" maxlength="400" required
-      /></label>
+    <form
+      class="formgrid"
+      @submit.prevent="ask"
+    >
+      <label>排查问题<input
+        v-model="question"
+        maxlength="400"
+        required
+      ></label>
       <div>
-        <button class="primary" :disabled="busy">
+        <button
+          class="primary"
+          :disabled="busy"
+        >
           {{ busy ? "正在查阅手册…" : "查看排查建议" }}
         </button>
       </div>
     </form>
-    <p v-if="error" role="alert">{{ error }}</p>
-    <article v-if="answer" aria-live="polite">
-      <p class="scope">{{ answer.model }} · {{ answer.alarm }}</p>
+    <p
+      v-if="error"
+      role="alert"
+    >
+      {{ error }}
+    </p>
+    <article
+      v-if="answer"
+      aria-live="polite"
+    >
+      <p class="scope">
+        {{ answer.model }} · {{ answer.alarm }}
+      </p>
       <p>{{ answer.suggestion }}</p>
       <details
         v-for="source in answer.citations"

@@ -38,21 +38,35 @@ async function load() {
 watch(() => route.params.id, load, { immediate: true });
 </script>
 <template>
-  <p v-if="error" class="notice" role="alert">
-    {{ error }} <button class="link" @click="load">刷新</button>
+  <p
+    v-if="error"
+    class="notice"
+    role="alert"
+  >
+    {{ error }} <button
+      class="link"
+      @click="load"
+    >
+      刷新
+    </button>
   </p>
-  <template v-if="!route.params.id"
-    ><h1>设备告警</h1>
-    <form class="filters" @submit.prevent="load">
-      <label>设备 <input v-model="device" placeholder="设备编码" /></label
-      ><label
-        >状态
+  <template v-if="!route.params.id">
+    <h1>设备告警</h1>
+    <form
+      class="filters"
+      @submit.prevent="load"
+    >
+      <label>设备 <input
+        v-model="device"
+        placeholder="设备编码"
+      ></label><label>状态
         <select v-model="active">
           <option value="">全部</option>
           <option value="true">活动中</option>
           <option value="false">已恢复</option>
-        </select></label
-      ><button class="primary">查询</button>
+        </select></label><button class="primary">
+        查询
+      </button>
     </form>
     <section class="panel scroll">
       <table>
@@ -68,7 +82,10 @@ watch(() => route.params.id, load, { immediate: true });
           </tr>
         </thead>
         <tbody>
-          <tr v-for="r in rows" :key="r.alarm_id">
+          <tr
+            v-for="r in rows"
+            :key="r.alarm_id"
+          >
             <td>
               <RouterLink :to="'/alarms/' + r.alarm_id">{{
                 alarmCode(r.alarm_id)
@@ -82,18 +99,26 @@ watch(() => route.params.id, load, { immediate: true });
               {{ r.recovered_at ? "已恢复" : "活动中" }}
             </td>
             <td>
-              <span v-if="!r.ticket_id">待派单</span><RouterLink v-else :to="'/repairs/' + r.ticket_id">{{
+              <span v-if="!r.ticket_id">待派单</span><RouterLink
+                v-else
+                :to="'/repairs/' + r.ticket_id"
+              >{{
                 ticketCode(r.ticket_id)
               }}</RouterLink>
             </td>
           </tr>
         </tbody>
       </table>
-      <p v-if="!rows.length && !busy && !error" class="state">暂无匹配告警</p>
-    </section></template
-  >
-  <template v-else-if="detail"
-    ><RouterLink to="/alarms">← 返回告警列表</RouterLink>
+      <p
+        v-if="!rows.length && !busy && !error"
+        class="state"
+      >
+        暂无匹配告警
+      </p>
+    </section>
+  </template>
+  <template v-else-if="detail">
+    <RouterLink to="/alarms">← 返回告警列表</RouterLink>
     <h1>{{ alarmCode(detail.alarm_id) }} · 温度超限</h1>
     <p class="scope">
       {{ detail.workshop }} · {{ detail.device }} {{ detail.device_name }} ·
@@ -105,7 +130,10 @@ watch(() => route.params.id, load, { immediate: true });
       </article>
       <article>模拟阈值<strong>70°C</strong></article>
       <article>
-        关联维修单<span v-if="!detail.ticket_id">待派单</span><RouterLink v-else :to="'/repairs/' + detail.ticket_id">{{
+        关联维修单<span v-if="!detail.ticket_id">待派单</span><RouterLink
+          v-else
+          :to="'/repairs/' + detail.ticket_id"
+        >{{
           ticketCode(detail.ticket_id)
         }}</RouterLink>
       </article>
@@ -134,6 +162,6 @@ watch(() => route.params.id, load, { immediate: true });
         </tbody>
       </table>
       <p>本次连续超限读数 {{ detail.sample_count }} 条</p>
-    </section></template
-  >
+    </section>
+  </template>
 </template>

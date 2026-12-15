@@ -85,19 +85,35 @@ async function move() {
 }
 </script>
 <template>
-  <p v-if="message" role="alert" class="notice">
-    {{ message }} <button class="link" @click="load">刷新</button>
+  <p
+    v-if="message"
+    role="alert"
+    class="notice"
+  >
+    {{ message }} <button
+      class="link"
+      @click="load"
+    >
+      刷新
+    </button>
   </p>
-  <template v-if="!route.params.code"
-    ><div class="sectionhead">
+  <template v-if="!route.params.code">
+    <div class="sectionhead">
       <h1>生产工单</h1>
-      <button v-if="planner" class="primary" @click="drawer = true">
+      <button
+        v-if="planner"
+        class="primary"
+        @click="drawer = true"
+      >
         新建工单
       </button>
     </div>
     <div class="filters">
-      <label for="order-filter">工单 / 批次</label
-      ><input id="order-filter" v-model="filter" placeholder="输入编号筛选" />
+      <label for="order-filter">工单 / 批次</label><input
+        id="order-filter"
+        v-model="filter"
+        placeholder="输入编号筛选"
+      >
     </div>
     <div class="panel scroll">
       <table>
@@ -111,7 +127,10 @@ async function move() {
           </tr>
         </thead>
         <tbody>
-          <tr v-for="o in visible" :key="o.code">
+          <tr
+            v-for="o in visible"
+            :key="o.code"
+          >
             <td>
               <RouterLink :to="'/orders/' + o.code">{{ o.code }}</RouterLink>
             </td>
@@ -122,9 +141,17 @@ async function move() {
           </tr>
         </tbody>
       </table>
-      <p v-if="!visible.length" class="state">暂无匹配工单</p>
+      <p
+        v-if="!visible.length"
+        class="state"
+      >
+        暂无匹配工单
+      </p>
     </div>
-    <div v-if="drawer" class="shade">
+    <div
+      v-if="drawer"
+      class="shade"
+    >
       <form
         class="drawer"
         role="dialog"
@@ -134,52 +161,68 @@ async function move() {
         @keydown.esc="drawer = false"
       >
         <h2>新建工单</h2>
-        <label
-          >工单编号<input
-            required
-            autofocus
-            v-model.trim="form.code"
-            pattern="[A-Za-z0-9][A-Za-z0-9_\-]{0,63}" /></label
-        ><label
-          >批次编号<input
-            required
-            v-model.trim="form.batch"
-            pattern="[A-Za-z0-9][A-Za-z0-9_\-]{0,63}" /></label
-        ><label
-          >所属车间<select v-model="form.workshopId">
-            <option
-              v-for="w in session.user.workshops"
-              :key="w.id"
-              :value="w.id"
-            >
-              {{ w.name }}
-            </option>
-          </select></label
-        ><label>班组<select v-model="form.teamId"><option v-for="t in session.user.teams.filter(x=>x.workshopId===form.workshopId)" :value="t.id" :key="t.id">{{t.name}}</option></select></label><label>工艺路线<select v-model="form.routeId"><option v-for="r in routes" :key="r.id" :value="r.id">{{r.name}} v{{r.version}}</option></select></label
-        ><label
-          >计划数量<input
-            type="number"
-            min="1"
-            max="1000"
-            v-model.number="form.quantity"
-            required
-        /></label>
-        <p v-if="message" role="alert">{{ message }}</p>
+        <label>工单编号<input
+          v-model.trim="form.code"
+          required
+          autofocus
+          pattern="[A-Za-z0-9][A-Za-z0-9_\-]{0,63}"
+        ></label><label>批次编号<input
+          v-model.trim="form.batch"
+          required
+          pattern="[A-Za-z0-9][A-Za-z0-9_\-]{0,63}"
+        ></label><label>所属车间<select v-model="form.workshopId">
+          <option
+            v-for="w in session.user.workshops"
+            :key="w.id"
+            :value="w.id"
+          >
+            {{ w.name }}
+          </option>
+        </select></label><label>班组<select v-model="form.teamId"><option
+          v-for="t in session.user.teams.filter(x=>x.workshopId===form.workshopId)"
+          :key="t.id"
+          :value="t.id"
+        >{{ t.name }}</option></select></label><label>工艺路线<select v-model="form.routeId"><option
+          v-for="r in routes"
+          :key="r.id"
+          :value="r.id"
+        >{{ r.name }} v{{ r.version }}</option></select></label><label>计划数量<input
+          v-model.number="form.quantity"
+          type="number"
+          min="1"
+          max="1000"
+          required
+        ></label>
+        <p
+          v-if="message"
+          role="alert"
+        >
+          {{ message }}
+        </p>
         <div class="buttons">
-          <button type="button" @click="drawer = false">取消</button
-          ><button class="primary" :disabled="busy">保存草稿</button>
+          <button
+            type="button"
+            @click="drawer = false"
+          >
+            取消
+          </button><button
+            class="primary"
+            :disabled="busy"
+          >
+            保存草稿
+          </button>
         </div>
       </form>
-    </div></template
-  >
-  <template v-else-if="order"
-    ><RouterLink to="/orders">← 返回工单</RouterLink>
+    </div>
+  </template>
+  <template v-else-if="order">
+    <RouterLink to="/orders">← 返回工单</RouterLink>
     <h1>{{ order.code }}</h1>
     <p class="scope">
-      {{ order.workshop }} · 功能测试　 |　关联批次
+      {{ order.workshop }} · 功能测试  | 关联批次
       <RouterLink :to="{ path: '/batches', query: { batch: order.batch } }">{{
         order.batch
-      }}</RouterLink>　 |　计划数量 {{ order.quantity }} 块
+      }}</RouterLink>  | 计划数量 {{ order.quantity }} 块
     </p>
     <section class="panel block">
       <div class="steps">
@@ -187,8 +230,7 @@ async function move() {
           v-for="(text, key, index) in states"
           :key="key"
           :class="{ current: key === order.state }"
-          >{{ index + 1 }}　{{ text }}</span
-        >
+        >{{ index + 1 }} {{ text }}</span>
       </div>
       <button
         v-if="planner && actions[order.state]"
@@ -199,7 +241,11 @@ async function move() {
         {{ actions[order.state] }}
       </button>
     </section>
-    <OperationBoard v-if="order.operations?.length" :order="order" @refresh="reload" />
+    <OperationBoard
+      v-if="order.operations?.length"
+      :order="order"
+      @refresh="reload"
+    />
     <section class="panel block scroll">
       <h2>流转记录</h2>
       <table>
@@ -211,13 +257,16 @@ async function move() {
           </tr>
         </thead>
         <tbody>
-          <tr v-for="h in order.history" :key="h.version">
+          <tr
+            v-for="h in order.history"
+            :key="h.version"
+          >
             <td>{{ localTime(h.recorded_at) }}</td>
             <td>{{ states[h.state] }}</td>
             <td>{{ h.actor }}</td>
           </tr>
         </tbody>
       </table>
-    </section></template
-  >
+    </section>
+  </template>
 </template>

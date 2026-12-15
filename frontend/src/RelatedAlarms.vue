@@ -46,31 +46,43 @@ watch(
 );
 </script>
 <template>
-  <section v-if="history.length" class="panel block scroll">
+  <section
+    v-if="history.length"
+    class="panel block scroll"
+  >
     <h2>同工位相关告警</h2>
-    <form class="filters" @submit.prevent="search">
-      <label
-        >设备
+    <form
+      class="filters"
+      @submit.prevent="search"
+    >
+      <label>设备
         <select v-model="device">
           <option
-            v-for="d in [...new Set(history.map((h) => h.device))]"
+            v-for="d in [...new Set(history.map((h) => h.device))]" :key="d"
             :value="d"
           >
             {{ d }}
           </option>
-        </select></label
-      ><label
-        >起始 <input type="datetime-local" v-model="start" required /></label
-      ><label
-        >结束
+        </select></label><label>起始 <input
+        v-model="start"
+        type="datetime-local"
+        required
+      ></label><label>结束
         <input
-          type="datetime-local"
           v-model="end"
+          type="datetime-local"
           required
-          :min="start" /></label
-      ><button class="primary">查询</button>
+          :min="start"
+        ></label><button class="primary">
+        查询
+      </button>
     </form>
-    <p v-if="error" role="alert">{{ error }}</p>
+    <p
+      v-if="error"
+      role="alert"
+    >
+      {{ error }}
+    </p>
     <table>
       <thead>
         <tr>
@@ -82,7 +94,10 @@ watch(
         </tr>
       </thead>
       <tbody>
-        <tr v-for="r in rows" :key="r.alarm_id">
+        <tr
+          v-for="r in rows"
+          :key="r.alarm_id"
+        >
           <td>{{ alarmCode(r.alarm_id) }}</td>
           <td>温度超限</td>
           <td>{{ time(r.opened_at) }}</td>
@@ -93,7 +108,11 @@ watch(
         </tr>
       </tbody>
     </table>
-    <p v-if="!rows.length && !error">当前时间范围暂无告警</p>
-    <p class="scope">按设备与时间匹配，仅供排查。</p>
+    <p v-if="!rows.length && !error">
+      当前时间范围暂无告警
+    </p>
+    <p class="scope">
+      按设备与时间匹配，仅供排查。
+    </p>
   </section>
 </template>

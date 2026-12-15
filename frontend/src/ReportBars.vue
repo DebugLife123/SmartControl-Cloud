@@ -23,4 +23,10 @@ onMounted(() => { chart = init(host.value); draw(); observer = new ResizeObserve
 watch(() => props.rows, () => { if (chart) draw(); });
 onBeforeUnmount(() => { observer?.disconnect(); chart?.dispose(); });
 </script>
-<template><div ref="host" aria-hidden="true" :style="{height: Math.max(80,rows.length * 34 + 20) + 'px'}" /></template>
+<template>
+  <div
+    ref="host"
+    aria-hidden="true"
+    :style="{height: Math.max(80,rows.length * 34 + 20) + 'px'}"
+  />
+</template>

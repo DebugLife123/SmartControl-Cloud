@@ -99,73 +99,120 @@ async function submit() {
 </script>
 <template>
   <h1>质检录入</h1>
-  <p v-if="!allowed" class="notice">当前角色没有录入权限。</p>
-  <template v-else
-    ><p class="scope">功能测试</p>
-    <p v-if="message" role="status" class="notice">{{ message }}</p>
+  <p
+    v-if="!allowed"
+    class="notice"
+  >
+    当前角色没有录入权限。
+  </p>
+  <template v-else>
+    <p class="scope">
+      功能测试
+    </p>
+    <p
+      v-if="message"
+      role="status"
+      class="notice"
+    >
+      {{ message }}
+    </p>
     <div class="split">
-      <form class="panel block formgrid" @submit.prevent="submit">
-        <label
-          >生产中工单<select v-model="order" required>
-            <option v-for="o in orders" :value="o.code">{{ o.code }}</option>
-          </select></label
-        ><label
-          >单板 SN<select required v-model="sn">
-            <option v-for="b in boards" :value="b.sn">{{ b.sn }}</option>
-          </select></label
+      <form
+        class="panel block formgrid"
+        @submit.prevent="submit"
+      >
+        <label>生产中工单<select
+          v-model="order"
+          required
         >
-        <label>归属工序<select v-model="operation"><option :value="null">未分配</option><option v-for="o in operations.filter(x=>x.state==='WAITING_INSPECTION')" :key="o.id" :value="o.id">{{o.name}}</option></select></label>
+          <option
+            v-for="o in orders" :key="o.code"
+            :value="o.code"
+          >{{ o.code }}</option>
+        </select></label><label>单板 SN<select
+          v-model="sn"
+          required
+        >
+          <option
+            v-for="b in boards" :key="b.sn"
+            :value="b.sn"
+          >{{ b.sn }}</option>
+        </select></label>
+        <label>归属工序<select v-model="operation"><option :value="null">未分配</option><option
+          v-for="o in operations.filter(x=>x.state==='WAITING_INSPECTION')"
+          :key="o.id"
+          :value="o.id"
+        >{{ o.name }}</option></select></label>
         <fieldset>
           <legend>检测类型</legend>
-          <label
-            ><input
-              type="radio"
-              value="initial"
-              v-model="mode"
-              :disabled="!!info?.history.length"
-            />
-            初检</label
-          ><label
-            ><input
-              type="radio"
-              value="repeat"
-              v-model="mode"
-              :disabled="!info?.history.length"
-            />
-            复检</label
+          <label><input
+            v-model="mode"
+            type="radio"
+            value="initial"
+            :disabled="!!info?.history.length"
           >
+            初检</label><label><input
+            v-model="mode"
+            type="radio"
+            value="repeat"
+            :disabled="!info?.history.length"
+          >
+            复检</label>
         </fieldset>
-        <label
-          >测试台<select required v-model="device">
-            <option v-for="d in available" :value="d.id">
-              {{ d.code }} {{ d.name }}
-            </option>
-          </select></label
-        ><label v-if="mode === 'repeat'"
-          >关联检测<select required v-model="prior">
-            <option v-for="h in info?.history" :value="h.id">
-              第 {{ h.seq }} 次 · {{ resultLabel(h.passed) }}
-            </option>
-          </select></label
+        <label>测试台<select
+          v-model="device"
+          required
         >
+          <option
+            v-for="d in available" :key="d.id"
+            :value="d.id"
+          >
+            {{ d.code }} {{ d.name }}
+          </option>
+        </select></label><label v-if="mode === 'repeat'">关联检测<select
+          v-model="prior"
+          required
+        >
+          <option
+            v-for="h in info?.history" :key="h.id"
+            :value="h.id"
+          >
+            第 {{ h.seq }} 次 · {{ resultLabel(h.passed) }}
+          </option>
+        </select></label>
         <fieldset>
           <legend>本次结果</legend>
-          <label
-            ><input type="radio" :value="true" v-model="passed" /> 合格</label
-          ><label
-            ><input type="radio" :value="false" v-model="passed" />
-            不合格</label
+          <label><input
+            v-model="passed"
+            type="radio"
+            :value="true"
+          > 合格</label><label><input
+            v-model="passed"
+            type="radio"
+            :value="false"
           >
+            不合格</label>
         </fieldset>
-        <label v-if="!passed"
-          >缺陷码<select required v-model="defect"><option v-for="d in defects" :key="d.code" :value="d.code">{{d.code}} · {{d.name}} / {{d.severity}} / {{d.disposition}}</option></select></label
-        ><button class="primary" :disabled="busy || !info">
+        <label v-if="!passed">缺陷码<select
+          v-model="defect"
+          required
+        ><option
+          v-for="d in defects"
+          :key="d.code"
+          :value="d.code"
+        >{{ d.code }} · {{ d.name }} / {{ d.severity }} / {{ d.disposition }}</option></select></label><button
+          class="primary"
+          :disabled="busy || !info"
+        >
           {{ mode === "initial" ? "提交初检" : "提交复检" }}
         </button>
       </form>
       <aside class="panel block">
         <h2>关联检测记录</h2>
-        <dl v-if="previous" class="fields">
+        <dl
+          v-if="previous"
+          class="fields"
+        >
           <dt>检测结果</dt>
           <dd>{{ resultLabel(previous.passed) }}</dd>
           <dt>缺陷码</dt>
@@ -175,8 +222,13 @@ async function submit() {
           <dt>质检员</dt>
           <dd>{{ previous.inspector }}</dd>
         </dl>
-        <p v-else class="scope">暂无关联检测</p>
+        <p
+          v-else
+          class="scope"
+        >
+          暂无关联检测
+        </p>
       </aside>
-    </div></template
-  >
+    </div>
+  </template>
 </template>

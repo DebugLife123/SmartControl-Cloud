@@ -25,7 +25,9 @@ watch(() => route.params.id, load, { immediate: true });
   <RouterLink to="/devices">← 返回台账</RouterLink>
   <section v-if="device">
     <h1>{{ device.code }} {{ device.name }}</h1>
-    <p class="scope">{{ device.workshop }} · {{ device.station }}</p>
+    <p class="scope">
+      {{ device.workshop }} · {{ device.station }}
+    </p>
     <div class="panel profile">
       <div>
         <h2>设备档案</h2>
@@ -38,24 +40,35 @@ watch(() => route.params.id, load, { immediate: true });
               ['所属工位', device.station],
             ]"
             :key="label"
-            ><dt>{{ label }}</dt>
-            <dd>{{ value }}</dd></template
           >
+            <dt>{{ label }}</dt>
+            <dd>{{ value }}</dd>
+          </template>
         </dl>
       </div>
       <figure>
-        <img src="/test-station.webp" alt="功能测试台示意图" />
+        <img
+          src="/test-station.webp"
+          alt="功能测试台示意图"
+        >
         <figcaption>功能测试台 / 设备示意</figcaption>
       </figure>
     </div>
   </section>
-  <section class="state panel" v-else-if="status === 'missing'">
+  <section
+    v-else-if="status === 'missing'"
+    class="state panel"
+  >
     <h2>设备不存在</h2>
     <p>请返回台账查看设备</p>
     <RouterLink to="/devices">返回台账</RouterLink>
   </section>
   <p v-else-if="status === 'error'">
-    设备加载失败。<button @click="load(route.params.id)">重试</button>
+    设备加载失败。<button @click="load(route.params.id)">
+      重试
+    </button>
   </p>
-  <p v-else>正在读取档案…</p>
+  <p v-else>
+    正在读取档案…
+  </p>
 </template>

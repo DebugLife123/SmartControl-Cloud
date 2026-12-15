@@ -96,11 +96,20 @@ async function act(row, action) {
 }
 </script>
 <template>
-  <p v-if="error" role="alert" class="notice">
-    {{ error }} <button class="link" @click="load">刷新</button>
+  <p
+    v-if="error"
+    role="alert"
+    class="notice"
+  >
+    {{ error }} <button
+      class="link"
+      @click="load"
+    >
+      刷新
+    </button>
   </p>
-  <template v-if="!route.params.id"
-    ><h1>维修工单</h1>
+  <template v-if="!route.params.id">
+    <h1>维修工单</h1>
     <div class="filters buttons">
       <button
         v-for="(text, key) in { '': '全部', ...ticketStates }"
@@ -108,7 +117,10 @@ async function act(row, action) {
         :class="{ primary: filter === key }"
         @click="filter = key"
       >
-        {{ text }}</button><button @click="load">刷新</button>
+        {{ text }}
+      </button><button @click="load">
+        刷新
+      </button>
     </div>
     <section class="panel scroll">
       <table>
@@ -123,7 +135,10 @@ async function act(row, action) {
           </tr>
         </thead>
         <tbody>
-          <tr v-for="r in visible" :key="r.ticket_id">
+          <tr
+            v-for="r in visible"
+            :key="r.ticket_id"
+          >
             <td>
               <RouterLink :to="'/repairs/' + r.ticket_id">{{
                 ticketCode(r.ticket_id)
@@ -144,19 +159,25 @@ async function act(row, action) {
                 :disabled="busy"
                 @click="act(r, 'CLAIM')"
               >
-                接单</button
-              ><RouterLink v-else :to="'/repairs/' + r.ticket_id"
-                >查看</RouterLink
-              >
+                接单
+              </button><RouterLink
+                v-else
+                :to="'/repairs/' + r.ticket_id"
+              >查看</RouterLink>
             </td>
           </tr>
         </tbody>
       </table>
-      <p v-if="!visible.length" class="state">当前状态下暂无工单</p>
-    </section></template
-  >
-  <template v-else-if="detail"
-    ><RouterLink to="/repairs">← 返回工单</RouterLink>
+      <p
+        v-if="!visible.length"
+        class="state"
+      >
+        当前状态下暂无工单
+      </p>
+    </section>
+  </template>
+  <template v-else-if="detail">
+    <RouterLink to="/repairs">← 返回工单</RouterLink>
     <h1>
       {{ ticketCode(detail.ticket_id) }} · {{ ticketStates[detail.state] }}
     </h1>
@@ -174,12 +195,21 @@ async function act(row, action) {
           class="formgrid"
           @submit.prevent="act(detail, 'SUBMIT')"
         >
-          <label>实际原因<textarea required v-model.trim="cause" /></label
-          ><label>处理措施<textarea required v-model.trim="treatment" /></label
-          ><button class="primary" :disabled="busy">提交复核</button>
+          <label>实际原因<textarea
+            v-model.trim="cause"
+            required
+          /></label><label>处理措施<textarea
+            v-model.trim="treatment"
+            required
+          /></label><button
+            class="primary"
+            :disabled="busy"
+          >
+            提交复核
+          </button>
         </form>
-        <template v-else
-          ><dl class="fields">
+        <template v-else>
+          <dl class="fields">
             <dt>维修员</dt>
             <dd>{{ detail.assignee || "待接单" }}</dd>
             <dt>实际原因</dt>
@@ -194,8 +224,8 @@ async function act(row, action) {
             @click="act(detail, 'CLAIM')"
           >
             接单
-          </button></template
-        >
+          </button>
+        </template>
       </section>
       <section class="panel block">
         <h2>{{ review ? "维修复核" : "设备状态" }}</h2>
@@ -207,12 +237,18 @@ async function act(row, action) {
           <dt>工单关闭</dt>
           <dd>{{ time(detail.closed_at) }}</dd>
         </dl>
-        <div v-if="review" class="formgrid">
+        <div
+          v-if="review"
+          class="formgrid"
+        >
           <label>复核意见<textarea v-model.trim="note" /></label>
           <div class="buttons">
-            <button :disabled="busy" @click="act(detail, 'RETURN')">
-              退回处理</button
-            ><button
+            <button
+              :disabled="busy"
+              @click="act(detail, 'RETURN')"
+            >
+              退回处理
+            </button><button
               class="primary"
               :disabled="busy"
               @click="act(detail, 'APPROVE')"
@@ -223,8 +259,14 @@ async function act(row, action) {
         </div>
       </section>
     </div>
-    <RepairCases :key="'cases-'+detail.ticket_id" :ticket="detail.ticket_id" />
-    <RepairAdvice :key="detail.ticket_id" :ticket="detail.ticket_id" />
+    <RepairCases
+      :key="'cases-'+detail.ticket_id"
+      :ticket="detail.ticket_id"
+    />
+    <RepairAdvice
+      :key="detail.ticket_id"
+      :ticket="detail.ticket_id"
+    />
     <section class="panel block scroll">
       <h2>处理历史</h2>
       <table>
@@ -237,19 +279,22 @@ async function act(row, action) {
           </tr>
         </thead>
         <tbody>
-          <tr v-for="h in detail.history" :key="h.version">
+          <tr
+            v-for="h in detail.history"
+            :key="h.version"
+          >
             <td>{{ time(h.recorded_at) }}</td>
             <td>{{ h.actor || "系统" }}</td>
             <td>{{ verbs[h.action] }}</td>
             <td>
               {{
                 [h.cause, h.treatment, h.note].filter(Boolean).join(" · ") ||
-                "—"
+                  "—"
               }}
             </td>
           </tr>
         </tbody>
       </table>
-    </section></template
-  >
+    </section>
+  </template>
 </template>

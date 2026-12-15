@@ -41,27 +41,28 @@ async function submit() {
       <Brand /><img
         src="/test-fixture-blueprint.webp"
         alt="控制板功能测试工装工程图"
-      />
+      >
       <div class="caption">
-        <i></i>
+        <i />
         <h2>智能控制器制造运营平台</h2>
       </div>
     </aside>
     <section class="login-area">
       <form @submit.prevent="submit">
         <h1>账号登录</h1>
-        <p v-if="route.query.expired" role="alert">
+        <p
+          v-if="route.query.expired"
+          role="alert"
+        >
           登录已过期，请重新登录后继续。
         </p>
-        <label for="account">账号</label
-        ><ElInput
+        <label for="account">账号</label><ElInput
           id="account"
           v-model="username"
           required
           autocomplete="username"
           placeholder="请输入账号"
-        /><label for="password">密码</label
-        ><ElInput
+        /><label for="password">密码</label><ElInput
           id="password"
           v-model="password"
           type="password"
@@ -70,10 +71,20 @@ async function submit() {
           autocomplete="current-password"
           placeholder="请输入密码"
         />
-        <p v-if="message" class="error" role="alert">{{ message }}</p>
-        <ElButton native-type="submit" type="primary" :loading="busy"
-          >登录</ElButton
+        <p
+          v-if="message"
+          class="error"
+          role="alert"
         >
+          {{ message }}
+        </p>
+        <ElButton
+          native-type="submit"
+          type="primary"
+          :loading="busy"
+        >
+          登录
+        </ElButton>
       </form>
     </section>
   </main>

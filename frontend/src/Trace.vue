@@ -60,16 +60,22 @@ function goPage(p) {
 }
 </script>
 <template>
-  <template v-if="!route.params.sn"
-    ><h1>批次追溯</h1>
-    <form class="filters" @submit.prevent="search">
-      <label for="batch">批次号</label
-      ><input id="batch" v-model="query" required /><button class="primary">
+  <template v-if="!route.params.sn">
+    <h1>批次追溯</h1>
+    <form
+      class="filters"
+      @submit.prevent="search"
+    >
+      <label for="batch">批次号</label><input
+        id="batch"
+        v-model="query"
+        required
+      ><button class="primary">
         查询
       </button>
     </form>
-    <template v-if="batch"
-      ><div class="metrics">
+    <template v-if="batch">
+      <div class="metrics">
         <article>
           <span>计划数量</span><strong>{{ batch.quantity }} 块</strong>
         </article>
@@ -77,16 +83,12 @@ function goPage(p) {
           <span>已初检</span><strong>{{ batch.inspected }} 块</strong>
         </article>
         <article>
-          <span>首次合格率</span
-          ><strong>{{
+          <span>首次合格率</span><strong>{{
             batch.firstPassRate == null
               ? "暂无数据"
               : Number(batch.firstPassRate.toFixed(2)) + "%"
-          }}</strong
-          ><small
-            >初检合格 {{ batch.firstPassed }} / 已初检
-            {{ batch.inspected }}</small
-          >
+          }}</strong><small>初检合格 {{ batch.firstPassed }} / 已初检
+            {{ batch.inspected }}</small>
         </article>
       </div>
       <section class="panel block scroll">
@@ -101,7 +103,10 @@ function goPage(p) {
             </tr>
           </thead>
           <tbody>
-            <tr v-for="b in rows" :key="b.sn">
+            <tr
+              v-for="b in rows"
+              :key="b.sn"
+            >
               <td>{{ b.sn }}</td>
               <td>{{ resultLabel(b.initial) }}</td>
               <td>{{ resultLabel(b.final_result) }}</td>
@@ -111,17 +116,18 @@ function goPage(p) {
                     path: '/boards/' + b.sn,
                     query: { batch: batch.batch, page },
                   }"
-                  >查看履历</RouterLink
-                >
+                >查看履历</RouterLink>
               </td>
             </tr>
           </tbody>
         </table>
         <div class="pager">
-          <span>共 {{ batch.boards.length }} 块</span
-          ><button :disabled="page <= 1" @click="goPage(page - 1)">
-            上一页</button
-          >{{ page }} / {{ Math.ceil(batch.boards.length / 5)
+          <span>共 {{ batch.boards.length }} 块</span><button
+            :disabled="page <= 1"
+            @click="goPage(page - 1)"
+          >
+            上一页
+          </button>{{ page }} / {{ Math.ceil(batch.boards.length / 5)
           }}<button
             :disabled="page * 5 >= batch.boards.length"
             @click="goPage(page + 1)"
@@ -129,11 +135,11 @@ function goPage(p) {
             下一页
           </button>
         </div>
-      </section></template
-    ></template
-  >
-  <template v-else
-    ><RouterLink
+      </section>
+    </template>
+  </template>
+  <template v-else>
+    <RouterLink
       :to="{
         path: '/batches',
         query: {
@@ -141,33 +147,47 @@ function goPage(p) {
           page: route.query.page,
         },
       }"
-      >← 返回批次</RouterLink
-    ><template v-if="board"
-      ><h1>{{ board.sn }}</h1>
-      <p class="scope">{{ board.batch }} · {{ board.code }}</p>
+    >← 返回批次</RouterLink><template v-if="board">
+      <h1>{{ board.sn }}</h1>
+      <p class="scope">
+        {{ board.batch }} · {{ board.code }}
+      </p>
       <section class="panel block">
         <div class="summary">
-          <strong>初检{{ resultLabel(board.history[0]?.passed) }}</strong
-          ><strong>最终{{ resultLabel(board.history.at(-1)?.passed) }}</strong>
+          <strong>初检{{ resultLabel(board.history[0]?.passed) }}</strong><strong>最终{{ resultLabel(board.history.at(-1)?.passed) }}</strong>
         </div>
         <h2>单板检测履历</h2>
-        <p v-if="!board.history.length">暂无检测记录</p>
+        <p v-if="!board.history.length">
+          暂无检测记录
+        </p>
         <ol class="timeline">
-          <li v-for="h in board.history" :key="h.id">
-            <strong
-              >第 {{ h.seq }} 次 · {{ h.seq === 1 ? "初检" : "复检" }} ·
-              {{ resultLabel(h.passed) }}</strong
-            >
+          <li
+            v-for="h in board.history"
+            :key="h.id"
+          >
+            <strong>第 {{ h.seq }} 次 · {{ h.seq === 1 ? "初检" : "复检" }} ·
+              {{ resultLabel(h.passed) }}</strong>
             <p>
-              {{ localTime(h.recorded_at) }}　设备 {{ h.device }}　工位
-              {{ h.station }}　质检员 {{ h.inspector }}
+              {{ localTime(h.recorded_at) }} 设备 {{ h.device }} 工位
+              {{ h.station }} 质检员 {{ h.inspector }}
             </p>
-            <p v-if="h.defect">缺陷码 {{ h.defect }}</p>
-            <p v-if="h.prior_seq">关联第 {{ h.prior_seq }} 次检测</p>
+            <p v-if="h.defect">
+              缺陷码 {{ h.defect }}
+            </p>
+            <p v-if="h.prior_seq">
+              关联第 {{ h.prior_seq }} 次检测
+            </p>
           </li>
         </ol>
       </section>
-      <RelatedAlarms :history="board.history" /></template
-  ></template>
-  <p v-if="error" role="alert" class="notice">{{ error }}</p>
+      <RelatedAlarms :history="board.history" />
+    </template>
+  </template>
+  <p
+    v-if="error"
+    role="alert"
+    class="notice"
+  >
+    {{ error }}
+  </p>
 </template>
