@@ -73,6 +73,29 @@ class MaintenanceTest {
             .contentType("application/json").content(json.writeValueAsBytes(Map.of("action",action,"version",version,"cause","滤网积尘","treatment","清理并复测","note","复测记录"))))
             .andExpect(status().is(expected));
     }
+    private com.fasterxml.jackson.databind.JsonNode report(String actor) throws Exception {
+        var response = mvc.perform(get("/api/reports/quality").header("Authorization","Bearer "+tokens.issue(actor)))
+            .andExpect(status().isOk()).andReturn().getResponse();
+        return json.readTree(response.getContentAsByteArray());
+    }
+    @Test void dashboardCountsOnlyOpenTicketsInsideWorkshop() throws Exception {
+        int initial = report("repair.a").at("/workshops/0/openTickets").intValue();
+        service.accept(topic,reading(1,75));
+        var snapshot = report("repair.a");
+        assertEquals(initial+1,snapshot.at("/workshops/0/openTickets").intValue());
+        assertEquals(90,snapshot.at("/batches/0/firstPassRate").intValue());
+        var other = report("quality.b");
+        assertTrue(other.get("batches").isEmpty());
+        assertEquals(1,other.get("workshops").size());
+        assertEquals(2,other.at("/workshops/0/id").intValue());
+        assertEquals(0,other.at("/workshops/0/openTickets").intValue());
+        long id=ticket();
+        act(id,"repair.a","CLAIM",0,200);
+        act(id,"repair.a","SUBMIT",1,200);
+        assertEquals(initial+1,report("repair.a").at("/workshops/0/openTickets").intValue());
+        act(id,"supervisor.a","APPROVE",2,200);
+        assertEquals(initial,report("repair.a").at("/workshops/0/openTickets").intValue());
+    }
     @Test void repairReviewOwnershipScopeAndAudit() throws Exception {
         service.accept(topic,reading(1,75));long id=ticket();service.accept(topic,reading(2,70));
         mvc.perform(get("/api/repairs/"+id).header("Authorization","Bearer "+tokens.issue("quality.b"))).andExpect(status().isNotFound());

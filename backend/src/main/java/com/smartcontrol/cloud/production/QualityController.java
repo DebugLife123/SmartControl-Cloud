@@ -66,12 +66,8 @@ class QualityController {
             LEFT JOIN LATERAL (SELECT passed FROM inspection i WHERE i.sn=b.sn ORDER BY seq DESC LIMIT 1) last ON true
             WHERE b.order_code=? ORDER BY b.sn
             """,order.get("code"));
-        long inspected=boards.stream().filter(row->row.get("initial")!=null).count();
-        long passed=boards.stream().filter(row->Boolean.TRUE.equals(row.get("initial"))).count();
         order.put("boards",boards);
-        order.put("inspected",inspected);
-        order.put("firstPassed",passed);
-        order.put("firstPassRate",inspected==0?null:100.0*passed/inspected);
+        order.putAll(db.queryForMap("SELECT inspected, \"firstPassed\", \"firstPassRate\" FROM batch_first_pass WHERE code=?",order.get("code")));
         return order;
     }
 }
