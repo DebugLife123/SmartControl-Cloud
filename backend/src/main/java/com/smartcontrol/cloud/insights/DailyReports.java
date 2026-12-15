@@ -17,7 +17,7 @@ class DailyReports {
     private final ObjectMapper json;
     DailyReports(InsightQuery reports,JdbcTemplate db,TransactionTemplate tx,ObjectMapper json){this.reports=reports;this.db=db;this.tx=tx;this.json=json;}
     @Scheduled(cron="${insights.daily.cron:0 10 0 * * *}",zone="Asia/Shanghai")
-    public void schedule(){var day=LocalDate.now(ZoneId.of("Asia/Shanghai")).minusDays(1);for(long team:db.queryForList("SELECT id FROM team",Long.class))generate(team,day);}
+    public void schedule(){var day=LocalDate.now(ZoneId.of("Asia/Shanghai")).minusDays(1);for(long team:db.queryForList("SELECT id FROM team",Long.class)){try{generate(team,day);}catch(RuntimeException failed){org.slf4j.LoggerFactory.getLogger(DailyReports.class).warn("Daily snapshot failed for team {} on {}",team,day);}}}
     void generate(long team,LocalDate day){
         try{tx.executeWithoutResult(status->{
             var result=reports.query(List.of(team),new InsightQuery.Filter(day,null,null,null));

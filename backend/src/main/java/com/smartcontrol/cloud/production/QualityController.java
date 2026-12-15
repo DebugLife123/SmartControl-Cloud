@@ -57,7 +57,7 @@ class QualityController {
             if(defect!=null && !dictionary.allowed(defect)) throw new ResponseStatusException(BAD_REQUEST,"未知或停用的缺陷码");
             Long operation=form.operationId();
             if(operation!=null){
-                var stage=db.queryForList("SELECT state FROM order_operation WHERE order_code=? AND id=?",order.get("code"),operation);
+                var stage=db.queryForList("SELECT state FROM order_operation WHERE order_code=? AND id=? FOR SHARE",order.get("code"),operation);
                 if(stage.isEmpty())throw new ResponseStatusException(NOT_FOUND);
                 if(!"WAITING_INSPECTION".equals(stage.get(0).get("state")))throw new ResponseStatusException(CONFLICT,"工序尚未进入待检");
             }

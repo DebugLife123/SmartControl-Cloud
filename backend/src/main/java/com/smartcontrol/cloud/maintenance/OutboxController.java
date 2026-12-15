@@ -23,7 +23,7 @@ class OutboxController {
         scope.role(user.getName(),"ADMIN");var rows=db.queryForList(EVENTS+" AND e.event_id=? FOR UPDATE OF e",user.getName(),id);
         if(rows.isEmpty())throw new ResponseStatusException(NOT_FOUND);
         if(!"DEAD".equals(rows.get(0).get("status")))throw new ResponseStatusException(CONFLICT);
-        db.update("UPDATE outbox_event SET status='PENDING',attempts=0,next_attempt_at=now() WHERE event_id=?",id);
+        db.update("UPDATE outbox_event SET status='PENDING',attempts=0,failures=0,next_attempt_at=now() WHERE event_id=?",id);
         db.update("INSERT INTO outbox_replay_audit(event_id,actor,note) VALUES (?,?,'manual replay')",id,user.getName());
         return Map.of("status","PENDING");
     }

@@ -65,7 +65,6 @@ class ProductionQualityTest {
         assertEquals(409,status(move(code,key(),2,"DONE")));
         for(var op:ops){
             var url="/orders/"+code+"/operations/"+op.get("id").asLong()+"/actions";
-            long opId=op.get("id").asLong();
             String worker=op.get("seq").asInt()==1?"operator.a":"quality.a";
             String replay=key(); var start=Map.of("action","START","version",0);
             assertEquals(ok(write(worker,url,replay,start)),ok(write(worker,url,replay,start)));
@@ -89,14 +88,17 @@ class ProductionQualityTest {
     @Test void defectParetoSeparatesFirstFailureFromFinalAndScopesOperations() throws Exception {
         String code=key();ok(write("planner.a","/orders",key(),Map.of("code",code,"batch",code,"workshopId",1,"quantity",2)));
         ok(move(code,key(),0,"RELEASED"));ok(move(code,key(),1,"RUNNING"));var ops=ok(read("planner.a","/orders/"+code+"/operations"));
+        var op=ops.get(0);String pathOp="/orders/"+code+"/operations/"+op.get("id").asLong()+"/actions";
+        ok(write("operator.a",pathOp,key(),Map.of("action","START","version",0)));
+        ok(write("operator.a",pathOp,key(),Map.of("action","COMPLETE","version",1)));
         for(int n=1;n<=2;n++){
-            String sn=code+"-000"+n; long op=ops.get(n-1).get("id").asLong();
-            var first=ok(write("quality.a","/inspections",key(),Map.of("sn",sn,"passed",false,"defect","F0"+n,"deviceId",1,"operationId",op)));
-            if(n==1)ok(write("quality.a","/inspections",key(),Map.of("sn",sn,"passed",true,"priorId",first.get("id").asLong(),"deviceId",1,"operationId",op)));
+            String sn=code+"-000"+n; long step=op.get("id").asLong();
+            var first=ok(write("quality.a","/inspections",key(),Map.of("sn",sn,"passed",false,"defect","F0"+n,"deviceId",1,"operationId",step)));
+            if(n==1)ok(write("quality.a","/inspections",key(),Map.of("sn",sn,"passed",true,"priorId",first.get("id").asLong(),"deviceId",1,"operationId",step)));
         }
         String path="/insights?batch="+code;var result=ok(read("supervisor.a",path));var row=result.at("/quality/0");
         assertEquals(0,row.get("first_rate").asInt());assertEquals(50,row.get("final_rate").asInt());assertEquals(1,row.get("defective").asInt());assertEquals(2,result.get("defects").size());
-        assertEquals(1,ok(read("quality.a",path+"&operation=FUNCTION_TEST")).get("defects").size());assertTrue(ok(read("quality.b",path)).get("quality").isEmpty());
+        assertEquals(2,ok(read("quality.a",path+"&operation=FUNCTION_TEST")).get("defects").size());assertTrue(ok(read("quality.a",path+"&operation=QUALITY_CHECK")).get("quality").isEmpty());assertTrue(ok(read("quality.b",path)).get("quality").isEmpty());
     }
     @Test void identicalRequestReplaysEvenAfterAnotherTransition() throws Exception {
         String code=draft(),id=key();var first=ok(move(code,id,0,"RELEASED"));ok(move(code,key(),1,"RUNNING"));

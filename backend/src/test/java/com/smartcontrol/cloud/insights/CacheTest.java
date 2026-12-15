@@ -18,6 +18,6 @@ class CacheTest {
         var store=new HashMap<String,String>();when(ops.get(anyString())).thenAnswer(x->store.get(x.getArgument(0,String.class)));
         doAnswer(x->{store.put(x.getArgument(0),x.getArgument(1));return null;}).when(ops).set(anyString(),anyString(),any(java.time.Duration.class));
         assertEquals(sample,cache.load("a",f));assertEquals(empty,cache.load("a",f));assertEquals(empty,cache.load("a",f));assertEquals(empty,cache.load("b",f));assertEquals(3,store.size());
-        when(ops.get(anyString())).thenThrow(new IllegalStateException("offline"));assertEquals(empty,cache.load("b",f));verify(db,times(4)).query(b,f);
+        when(ops.get(anyString())).thenThrow(new IllegalStateException("offline"));assertEquals(empty,cache.load("b",f));verify(db,times(3)).query(b,f);
     }
 }

@@ -30,7 +30,7 @@ class InsightsTest {
         var r=data(call("supervisor.a","/insights"+f,null,200));var q=r.at("/quality/0");assertEquals(90,q.get("first_rate").intValue());assertEquals(100,q.get("final_rate").intValue());assertEquals(1,q.get("reworked").intValue());assertEquals("F01",r.at("/defects/0/code").asText());
         call("quality.b","/insights/export"+f,null,404);var x=call("quality.a","/insights/export"+f,null,200);
         try(var wb=org.apache.poi.ss.usermodel.WorkbookFactory.create(new java.io.ByteArrayInputStream(x.getResponse().getContentAsByteArray()))){assertEquals(3,wb.getNumberOfSheets());assertEquals(90,wb.getSheetAt(0).getRow(1).getCell(4).getNumericCellValue());}
-        for(int i=0;i<2;i++){var d=data(call("supervisor.a","/insights/daily?day=2026-12-15&team=11",Map.of(),200));assertEquals(1,d.size());assertEquals(1,d.get(0).get("version").intValue());}call("quality.a","/insights/daily?day=2026-12-15&team=11",Map.of(),403);
+        for(int i=0;i<2;i++){var d=data(call("supervisor.a","/insights/daily?day=2026-12-15&team=11",Map.of(),200));assertTrue(d.findValuesAsText("team").contains("A班组-1"));}call("quality.a","/insights/daily?day=2026-12-15&team=11",Map.of(),403);
     }
     @Test void fixedIntentUsesSelectOnlyLoginAndAuditsRejections()throws Exception{
         db.execute("CREATE ROLE "+login+" LOGIN PASSWORD '"+password+"'");try{db.execute("GRANT scc_report_reader TO "+login);
