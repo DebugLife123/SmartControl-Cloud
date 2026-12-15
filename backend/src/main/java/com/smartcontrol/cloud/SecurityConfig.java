@@ -21,7 +21,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 class SecurityConfig {
     @Bean PasswordEncoder passwordEncoder() { return new BCryptPasswordEncoder(); }
 
-    @Bean SecurityFilterChain security(HttpSecurity http, Tokens tokens) throws Exception {
+    @Bean SecurityFilterChain security(HttpSecurity http, Tokens tokens, CatalogMapper catalog) throws Exception {
         var bearer = new OncePerRequestFilter() {
             @Override protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
                     throws ServletException, IOException {
@@ -29,6 +29,8 @@ class SecurityConfig {
                 if (header != null && header.startsWith("Bearer ")) {
                     try {
                         String user = tokens.verify(header.substring(7));
+                        var account = catalog.account(user);
+                        if (account == null || !account.enabled()) { res.setStatus(401); return; }
                         SecurityContextHolder.getContext().setAuthentication(
                                 UsernamePasswordAuthenticationToken.authenticated(user, null, List.of()));
                     } catch (JwtException | IllegalArgumentException invalid) {

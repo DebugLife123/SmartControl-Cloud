@@ -45,7 +45,7 @@ class QualityController {
             String state=db.queryForObject("SELECT state FROM production_order WHERE code=? FOR SHARE",String.class,order.get("code"));
             if(!"RUNNING".equals(state)) throw new ResponseStatusException(CONFLICT);
             db.queryForObject("SELECT sn FROM board WHERE sn=? FOR UPDATE",String.class,form.sn());
-            if(!db.queryForObject("SELECT EXISTS(SELECT FROM device WHERE id=? AND workshop_id=?)",Boolean.class,form.deviceId(),order.get("workshop_id")))
+            if(!db.queryForObject("SELECT EXISTS(SELECT FROM device WHERE id=? AND team_id=?)",Boolean.class,form.deviceId(),order.get("team_id")))
                 throw new ResponseStatusException(NOT_FOUND);
             int count=db.queryForObject("SELECT count(*) FROM inspection WHERE sn=?",Integer.class,form.sn());
             if((count==0)!=(form.priorId()==null)) throw new ResponseStatusException(CONFLICT);

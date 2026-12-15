@@ -45,7 +45,7 @@ class AdviceController {
     @PostMapping RepairAdvice.Answer ask(@PathVariable long id,@RequestBody Question input,Principal user){
         var context=WorkshopScope.one(db.queryForList("""
             SELECT d.model_code,a.kind FROM repair_ticket t JOIN device_alarm a ON a.id=t.alarm_id
-            JOIN device d ON d.id=a.device_id JOIN user_workshop uw ON uw.workshop_id=d.workshop_id
+            JOIN device d ON d.id=a.device_id JOIN user_authorized_team uw ON uw.team_id=d.team_id
             WHERE t.id=? AND uw.username=?
             """,id,user.getName()));
         if(input.question()==null||input.question().isBlank()||input.question().length()>400) throw new ResponseStatusException(BAD_REQUEST);

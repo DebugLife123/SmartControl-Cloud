@@ -19,7 +19,7 @@ class MaintenanceController {
                t.id AS ticket_id,t.state,t.assignee,t.version,t.cause,t.treatment,t.closed_at,
                d.code AS device,d.name AS device_name,d.station,w.name AS workshop
         FROM device_alarm a JOIN device d ON d.id=a.device_id JOIN workshop w ON w.id=d.workshop_id
-        JOIN user_workshop uw ON uw.workshop_id=w.id JOIN repair_ticket t ON t.alarm_id=a.id WHERE uw.username=?
+        JOIN user_authorized_team uw ON uw.team_id=d.team_id JOIN repair_ticket t ON t.alarm_id=a.id WHERE uw.username=?
         """;
     enum Action { CLAIM, SUBMIT, RETURN, APPROVE }
     record Update(Action action, Integer version, String cause, String treatment, String note) {}

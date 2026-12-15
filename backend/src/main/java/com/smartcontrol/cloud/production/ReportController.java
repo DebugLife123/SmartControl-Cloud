@@ -22,12 +22,12 @@ class ReportController {
         var batches = db.queryForList("""
             SELECT p.batch, p.inspected, p."firstPassed", p."firstPassRate", w.name AS workshop
             FROM batch_first_pass p JOIN workshop w ON w.id=p.workshop_id
-            JOIN user_workshop uw ON uw.workshop_id=w.id WHERE uw.username=? ORDER BY w.id,p.batch
+            JOIN production_order o ON o.code=p.code JOIN user_authorized_team uw ON uw.team_id=o.team_id WHERE uw.username=? ORDER BY w.id,p.batch
             """, actor.getName());
         var workshops = db.queryForList("""
             SELECT w.id, w.name, count(t.id) AS "openTickets"
-            FROM user_workshop uw JOIN workshop w ON w.id=uw.workshop_id
-            LEFT JOIN device d ON d.workshop_id=w.id LEFT JOIN device_alarm a ON a.device_id=d.id
+            FROM user_authorized_team uw JOIN team tm ON tm.id=uw.team_id JOIN workshop w ON w.id=tm.workshop_id
+            LEFT JOIN device d ON d.team_id=tm.id LEFT JOIN device_alarm a ON a.device_id=d.id
             LEFT JOIN repair_ticket t ON t.alarm_id=a.id AND t.state IN ('WAITING','WORKING','REVIEW')
             WHERE uw.username=? GROUP BY w.id ORDER BY w.id
             """, actor.getName());

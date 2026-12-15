@@ -19,7 +19,7 @@ class IdentityController {
     IdentityController(CatalogMapper catalog, PasswordEncoder passwords, Tokens tokens, OrganizationScope scope) { this.catalog=catalog;this.passwords=passwords;this.tokens=tokens;this.scope=scope;this.dummyHash=passwords.encode(java.util.UUID.randomUUID().toString()); }
     @PostMapping("/auth/login") Session login(@RequestBody Login input) {
         var account=catalog.account(input.username());
-        if (input.password()==null || account==null || !account.enabled() || !passwords.matches(input.password(),account.passwordHash())) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+        if (input.password()==null || !passwords.matches(input.password(),account==null?dummyHash:account.passwordHash()) || account==null || !account.enabled()) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         return new Session(tokens.issue(account.username()));
     }
     @GetMapping("/me") Profile me(Principal principal) {

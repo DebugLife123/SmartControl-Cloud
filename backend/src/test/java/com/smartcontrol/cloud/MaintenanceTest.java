@@ -38,7 +38,7 @@ class MaintenanceTest {
     @BeforeEach void setup(){
         code="T-"+UUID.randomUUID();
         topic="factory/1/devices/"+code+"/telemetry";
-        device=db.queryForObject("INSERT INTO device(code,name,workshop_id,station) VALUES (?,'测试台',1,'工位') RETURNING id",Long.class,code);
+        device=db.queryForObject("INSERT INTO device(code,name,workshop_id,station,team_id) VALUES (?,'测试台',1,'工位',11) RETURNING id",Long.class,code);
     }
     Reading reading(int seq,int celsius){return new Reading(UUID.randomUUID(),code,seq,Instant.parse("2026-12-15T01:08:00Z").plusSeconds(seq),BigDecimal.valueOf(celsius));}
     int count(String sql){return db.queryForObject(sql,Integer.class,device);}

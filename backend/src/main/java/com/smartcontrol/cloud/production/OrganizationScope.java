@@ -28,7 +28,7 @@ public class OrganizationScope {
     }
     public void factory(String actor, long factory) {
         if (!db.queryForObject("""
-            SELECT EXISTS(SELECT FROM user_authorized_team uat JOIN team t ON t.id=uat.team_id JOIN workshop w ON w.id=t.workshop_id WHERE uat.username=? AND w.factory_id=?)
+            SELECT EXISTS(SELECT FROM user_factory WHERE username=? AND factory_id=?)
             """, Boolean.class, actor, factory)) throw new ResponseStatusException(NOT_FOUND);
     }
     public List<Map<String,Object>> teams(String actor) {
