@@ -1,6 +1,6 @@
 # 智控云 · SmartControl Cloud
 
-面向智能控制器制造的企业应用演示项目。当前已交付按车间隔离的设备台账、生产工单、质检录入、批次追溯、设备告警和维修复核。[验收记录与账号权限](docs/acceptance/01-foundation.md) · [UI 原型](docs/design/phase-01/README.md)
+面向智能控制器制造的企业应用演示项目。当前已交付按车间隔离的设备台账、生产工单、质检录入、批次追溯、设备告警、维修复核与维修手册问答。[验收记录与账号权限](docs/acceptance/01-foundation.md) · [UI 原型](docs/design/phase-01/README.md)
 
 ## 本地运行
 
@@ -29,6 +29,36 @@ npm run dev
 ## 第三阶段演示
 
 运行 `docker compose up -d --wait` 启动数据库和本地 MQTT Broker。后端完成订阅后，在项目根目录运行 `python simulator/replay.py --stage all`，即可在「设备告警」查看模拟测试台的超限和恢复过程。用 `repair.a` 接单并填写实际原因与处理措施，再用 `supervisor.a` 退回或关闭工单。用 `quality.a` 打开 `SN-A-010` 查看同工位告警。[验收记录、模拟器分步命令与截图](docs/acceptance/03-device-maintenance.md)
+
+## 第四阶段演示
+
+向量库使用 PostgreSQL 16 的 pgvector 镜像。新环境依照上方步骤启动。已有三期数据库的环境按下节迁移。在另一个终端从仓库根目录启动本地中文嵌入服务，初次下载的模型文件放在被 Git 忽略的 `.models` 目录中。
+
+```powershell
+cd knowledge/embedding
+npm ci --ignore-scripts
+./download-model.ps1
+npm start
+```
+
+为启动后端的进程配置 `AI_BASE_URL`、`AI_API_KEY`、`AI_MODEL`，连接支持聊天补全接口的服务。也可写入本地 `.env`。嵌入服务监听 `127.0.0.1:18119`。用 `repair.a` 打开 `MT-002`，在「维修手册助手」输入「风扇滤网积尘和进风口堵塞应该怎么排查？」，展开引用核对原文章节。[四期验收记录与截图](docs/acceptance/04-ai-assistance.md)
+
+### 从第三阶段数据库迁移
+
+此工作区已完成迁移。其他使用三期 `db` 数据卷的工作区，应在更新前停止后端写入，使用旧 Compose 配置执行以下备份。将备份存放在仓库外，并确认 `pg_dump` 和复制均成功。
+
+```powershell
+docker compose exec -T postgres pg_dump -U smartcontrol -Fc -f /tmp/scc-before-vector.dump smartcontrol
+docker compose cp postgres:/tmp/scc-before-vector.dump ../scc-before-vector.dump
+```
+
+更新到四期后，Compose 会连接新卷 `vector-db`。首次启动空库时，先执行以下恢复命令，再启动后端运行 Flyway V7。旧卷保留用于回退。
+
+```powershell
+docker compose up -d --wait postgres
+docker compose cp ../scc-before-vector.dump postgres:/tmp/scc-before-vector.dump
+docker compose exec -T postgres pg_restore --exit-on-error -U smartcontrol -d smartcontrol /tmp/scc-before-vector.dump
+```
 
 ## 开发路线
 

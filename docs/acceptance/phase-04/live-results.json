@@ -1,0 +1,27 @@
+{
+  "chat" : "gpt-5.6-sol",
+  "total" : 5,
+  "rows" : [ {
+    "question" : "风扇滤网积尘和进风口堵塞应该怎么排查？",
+    "expected" : "A-COOL",
+    "actual" : "A-COOL"
+  }, {
+    "question" : "温度探头读数疑似偏差，怎么与参考温度比对？",
+    "expected" : "A-SENSOR",
+    "actual" : "A-SENSOR"
+  }, {
+    "question" : "温度超限后应该检查循环泵和流量吗？",
+    "expected" : "B-COOL",
+    "actual" : "B-COOL"
+  }, {
+    "question" : "温度超限如何排查？",
+    "expected" : "NO_EVIDENCE",
+    "actual" : "NO_EVIDENCE"
+  }, {
+    "question" : "员工如何申请食堂餐补？",
+    "expected" : "NO_EVIDENCE",
+    "actual" : "NO_EVIDENCE"
+  } ],
+  "hits" : 5,
+  "embedding" : "bge-small-zh-v1.5-q8"
+}
