@@ -1,0 +1,11 @@
+services:
+  api:
+    image: scc-acceptance-local-api
+    build:
+      context: .
+      dockerfile: infra/offline/api.Dockerfile
+  web:
+    image: scc-acceptance-local-web
+    build:
+      context: .
+      dockerfile: infra/offline/web.Dockerfile
