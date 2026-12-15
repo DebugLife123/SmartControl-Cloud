@@ -59,7 +59,18 @@ class ProductionQualityTest {
         assertEquals(404,status(read("quality.b","/batches/"+code)));
     }
     @Test void twoCompetingCompletionsProduceOneAuditEntry() throws Exception {
-        String code=running();var barrier=new CyclicBarrier(2);var pool=Executors.newFixedThreadPool(2);
+        String code=running();
+        var ops=ok(read("planner.a","/orders/"+code+"/operations"));
+        assertEquals(409,status(move(code,key(),2,"DONE")));
+        for(var op:ops){
+            var url="/orders/"+code+"/operations/"+op.get("id").asLong()+"/actions";
+            String worker=op.get("seq").asInt()==1?"operator.a":"quality.a";
+            String replay=key(); var start=Map.of("action","START","version",0);
+            assertEquals(ok(write(worker,url,replay,start)),ok(write(worker,url,replay,start)));
+            ok(write(worker,url,key(),Map.of("action","COMPLETE","version",1)));
+            ok(write("quality.a",url,key(),Map.of("action","PASS","version",2)));
+        }
+        var barrier=new CyclicBarrier(2);var pool=Executors.newFixedThreadPool(2);
         try {
             Callable<Integer> finish=()->{barrier.await(5,TimeUnit.SECONDS);return status(move(code,key(),2,"DONE"));};
             var a=pool.submit(finish);var b=pool.submit(finish);
