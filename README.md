@@ -2,12 +2,46 @@
 
 面向智能控制器制造的企业应用演示项目。当前已交付按车间隔离的设备台账、生产工单、质检录入、批次追溯、设备告警、维修复核与维修手册问答。[验收记录与账号权限](docs/acceptance/01-foundation.md) · [UI 原型](docs/design/phase-01/README.md)
 
-## 本地运行
+## 第五阶段 · 完整演示环境
+
+安装 Docker Compose，在根目录复制 `.env.example` 为 `.env`，设置数据库密码、至少 32 字节的随机 JWT 密钥和演示账号密码。保留已有 `.env`。可选的 AI 配置见下文第四阶段。
+
+```powershell
+docker compose up -d --build --wait
+docker compose ps
+```
+
+打开 [管理台](http://127.0.0.1:15178)，登录后进入「质量看板」。[接口文档](http://127.0.0.1:15178/swagger-ui/index.html) 支持登录后复制 JWT 到 Authorize。[五分钟演示](docs/demo.md) · [发布验收](docs/acceptance/05-release.md)。首次启动自动执行 Flyway V1–V8 和演示账号初始化，包含 `BATCH-A-001`、10 块板、11 条质检记录。维修单由模拟器生成。
+
+| 账号 | 可演示的操作 |
+|---|---|
+| `planner.a` | A 车间创建与下发工单 |
+| `quality.a`、`quality.b` | 对应车间质检与追溯 |
+| `repair.a` | A 车间接单、查手册、提交 |
+| `supervisor.a` | A 车间看板与维修复核 |
+| `admin` | 跨 A、B 车间查看 |
+
+在已有开发环境旁从空库演练，先在 PowerShell 设置一个未使用的项目名和端口，再执行上面的启动命令。同一终端运行模拟器。
+
+```powershell
+$env:COMPOSE_PROJECT_NAME = 'scc-rehearsal'
+$env:WEB_PORT = '15179'
+$env:DB_PORT = '55433'
+$env:MQTT_PORT = '11884'
+```
+
+`user_workshop` 限定查询范围。生产工单关联单板，单板按序号关联历次质检，`batch_first_pass` 汇总初检。设备告警关联唯一维修单，维修动作逐条写入 `repair_history`。维修知识按型号和告警码检索。检测与维修记录用时间和工位辅助排查，实际原因由维修员确认。
+
+容器通过 `EMBEDDING_URL` 连接 BGE（默认宿主机 `host.docker.internal:18119`）。Linux 部署须使用容器能访问的模型地址。聊天服务使用 `AI_BASE_URL`、`AI_MODEL`、`AI_API_KEY`。服务离线时助手显示暂不可用，仍可提交维修记录。匿名 MQTT Broker 及演示账号适用于本地演示。定时日报、Excel 导出、Redis、Grafana 和 NL2SQL 属于后续扩展。
+
+项目代码与仓库内自编模拟手册、工单和检测样例使用 [MIT 许可证](LICENSE)。样例均为虚构场景。依赖包与另行下载的 BGE 模型沿用各自许可证。
+
+## 本地开发（前后端热更新）
 
 环境使用 JDK 17、Maven 3.9、Node 22 和 Docker Compose。在仓库根目录首次配置时，将 `.env.example` 复制为 `.env`，填写数据库密码、自定义的至少 32 字节 JWT 签名密钥、演示账号初始密码。已有 `.env` 时沿用当前配置。
 
 ```powershell
-docker compose up -d --wait
+docker compose up -d --wait postgres mqtt
 cd backend
 mvn spring-boot:run
 ```
@@ -28,7 +62,7 @@ npm run dev
 
 ## 第三阶段演示
 
-运行 `docker compose up -d --wait` 启动数据库和本地 MQTT Broker。后端完成订阅后，在项目根目录运行 `python simulator/replay.py --stage all`，即可在「设备告警」查看模拟测试台的超限和恢复过程。用 `repair.a` 接单并填写实际原因与处理措施，再用 `supervisor.a` 退回或关闭工单。用 `quality.a` 打开 `SN-A-010` 查看同工位告警。[验收记录、模拟器分步命令与截图](docs/acceptance/03-device-maintenance.md)
+运行 `docker compose up -d --wait postgres mqtt` 启动数据库和本地 MQTT Broker。后端完成订阅后，在项目根目录运行 `python simulator/replay.py --stage all`，即可在「设备告警」查看模拟测试台的超限和恢复过程。用 `repair.a` 接单并填写实际原因与处理措施，再用 `supervisor.a` 退回或关闭工单。用 `quality.a` 打开 `SN-A-010` 查看同工位告警。[验收记录、模拟器分步命令与截图](docs/acceptance/03-device-maintenance.md)
 
 ## 第四阶段演示
 
