@@ -1,0 +1,4 @@
+Source Flyway V8, preserved release database. Custom-format pg_dump restored into isolated database upgrade67.
+Fields: orders | inspections | alarms | repairs | manual chunks
+Before/after restore: 2|11|2|2|3
+Application upgrade V17: 2|11|2|2|3; readiness UP.

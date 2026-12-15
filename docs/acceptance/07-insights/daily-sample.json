@@ -1,0 +1,30 @@
+{
+  "defects": [
+    {
+      "code": "F01",
+      "occurrences": 1
+    }
+  ],
+  "quality": [
+    {
+      "day": "2026-12-15",
+      "batch": "BATCH-A-001",
+      "reworked": 1,
+      "defective": 0,
+      "inspected": 10,
+      "final_rate": 100,
+      "first_rate": 90,
+      "defect_rate": 0,
+      "final_passed": 10,
+      "first_passed": 9
+    }
+  ],
+  "maintenance": [
+    {
+      "alarms": 2,
+      "closed": 0,
+      "open_tickets": 2,
+      "mean_close_seconds": null
+    }
+  ]
+}

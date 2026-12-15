@@ -1,0 +1,12 @@
+{
+  "openBefore": 2,
+  "openAfter": 1,
+  "observedSeconds": 3.81,
+  "bQualityRows": 0,
+  "redisStoppedRead": "ok",
+  "crossWorkshopExport": 404,
+  "caseId": 1,
+  "crossWorkshopCase": 404,
+  "unsupportedQuestion": 400,
+  "grafanaPanels": 11
+}
