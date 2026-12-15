@@ -13,7 +13,7 @@ import static org.springframework.http.HttpStatus.*;
 @RequestMapping("/api/orders")
 class OrderController {
     record Draft(String code, String batch, long workshopId, int quantity) {}
-    record Move(String state, int version) {}
+    record Move(String state, Integer version) {}
     private static final Map<String,String> PREVIOUS = Map.of("RELEASED","DRAFT", "RUNNING","RELEASED", "DONE","RUNNING");
     private final JdbcTemplate db;
     private final WorkshopScope scope;
@@ -53,7 +53,7 @@ class OrderController {
         String actor=user.getName();
         scope.role(actor,"PLANNER");
         scope.order(actor,code);
-        if (move.state()==null || !PREVIOUS.containsKey(move.state())) throw new ResponseStatusException(BAD_REQUEST);
+        if (move.version()==null || move.state()==null || !PREVIOUS.containsKey(move.state())) throw new ResponseStatusException(BAD_REQUEST);
         return receipts.once(actor,"transition",key,List.of(code,move),()->{
             int updated=db.update("UPDATE production_order SET state=?,version=version+1 WHERE code=? AND version=? AND state=?",
                     move.state(),code,move.version(),PREVIOUS.get(move.state()));

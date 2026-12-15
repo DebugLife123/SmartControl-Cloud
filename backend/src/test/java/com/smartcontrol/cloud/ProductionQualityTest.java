@@ -47,6 +47,11 @@ class ProductionQualityTest {
     String running() throws Exception {
         String code=draft();ok(move(code,key(),0,"RELEASED"));ok(move(code,key(),1,"RUNNING"));return code;
     }
+    @Test void missingVersionMustNotReleaseDraft() throws Exception {
+        String code=draft();
+        assertEquals(400,status(write("planner.a","/orders/"+code+"/transitions",key(),Map.of("state","RELEASED"))));
+        assertEquals("DRAFT",ok(read("planner.a","/orders/"+code)).get("state").asText());
+    }
     @Test void draftCannotFinishAndEmptyBatchIsUndefined() throws Exception {
         String code=draft();assertEquals(409,status(move(code,key(),0,"DONE")));
         var order=ok(read("planner.a","/orders/"+code));assertEquals(1,order.get("history").size());assertEquals(0,order.get("version").asInt());
