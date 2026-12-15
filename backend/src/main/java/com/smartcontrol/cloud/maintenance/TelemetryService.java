@@ -43,7 +43,6 @@ public class TelemetryService {
         if (active > 0) return;
         long alarm = db.queryForObject("INSERT INTO device_alarm(device_id,opened_at,opening_value) VALUES (?,?,?) RETURNING id",
                 Long.class, device, time, r.temperature());
-        long ticket = db.queryForObject("INSERT INTO repair_ticket(alarm_id) VALUES (?) RETURNING id", Long.class, alarm);
-        db.update("INSERT INTO repair_history(ticket_id,version,action) VALUES (?,0,'CREATE')", ticket);
+        db.update("INSERT INTO outbox_event(event_id,event_type,aggregate_id,payload) VALUES (?,'REPAIR_REQUEST',?,jsonb_build_object('alarmId',?::bigint))",UUID.randomUUID(),Long.toString(alarm),alarm);
     }
 }

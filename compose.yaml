@@ -26,9 +26,22 @@ services:
       interval: 10s
       timeout: 3s
       retries: 5
+  namesrv:
+    image: apache/rocketmq:5.3.2
+    command: sh mqnamesrv
+    environment: { JAVA_OPT_EXT: "-Xms128m -Xmx128m -Xmn64m" }
+  broker:
+    image: apache/rocketmq:5.3.2
+    command: sh mqbroker -n namesrv:9876 -c /etc/rocketmq/broker.conf
+    environment: { JAVA_OPT_EXT: "-Xms256m -Xmx256m -Xmn128m" }
+    depends_on: [namesrv]
+    volumes:
+      - ./infra/broker.conf:/etc/rocketmq/broker.conf:ro
+      - rocket-store:/home/rocketmq/store
   api:
     build: ./backend
     environment:
+      DISPATCH_NAMESERVER: namesrv:9876
       SERVER_ADDRESS: 0.0.0.0
       SERVER_PORT: 8080
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/smartcontrol
@@ -43,6 +56,7 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
+      broker: { condition: service_started }
       postgres: { condition: service_healthy }
       mqtt: { condition: service_healthy }
     healthcheck:
@@ -62,5 +76,6 @@ services:
       timeout: 3s
       retries: 10
 volumes:
+  rocket-store:
   mqtt-data:
   vector-db:

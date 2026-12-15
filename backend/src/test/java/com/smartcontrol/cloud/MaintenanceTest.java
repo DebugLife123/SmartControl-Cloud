@@ -29,6 +29,8 @@ class MaintenanceTest {
         p.add("spring.datasource.hikari.schema",()->SCHEMA);
     }
     @Autowired TelemetryService service;
+    @Autowired com.smartcontrol.cloud.maintenance.DispatchService dispatch;
+    void deliver(){db.queryForList("SELECT event_id FROM outbox_event WHERE status<>'DONE'",UUID.class).forEach(dispatch::consume);}
     @Autowired JdbcTemplate db;
     @Autowired Tokens tokens;
     @Autowired MockMvc mvc;
@@ -42,7 +44,7 @@ class MaintenanceTest {
     }
     Reading reading(int seq,int celsius){return new Reading(UUID.randomUUID(),code,seq,Instant.parse("2026-12-15T01:08:00Z").plusSeconds(seq),BigDecimal.valueOf(celsius));}
     int count(String sql){return db.queryForObject(sql,Integer.class,device);}
-    long ticket(){return db.queryForObject("SELECT t.id FROM repair_ticket t JOIN device_alarm a ON a.id=t.alarm_id WHERE device_id=?",Long.class,device);}
+    long ticket(){deliver();return db.queryForObject("SELECT t.id FROM repair_ticket t JOIN device_alarm a ON a.id=t.alarm_id WHERE device_id=?",Long.class,device);}
     @Test void duplicatesLateRecoveryAndReopen(){
         for(int i=1;i<10;i++)service.accept(topic,reading(i,75));
         var tenth=reading(10,75);service.accept(topic,tenth);service.accept(topic,tenth);service.accept(topic,reading(4,65));
@@ -52,17 +54,24 @@ class MaintenanceTest {
         service.accept(topic,reading(11,70));service.accept(topic,reading(12,76));
         assertEquals(1,count("SELECT count(*) FROM device_alarm WHERE device_id=? AND recovered_at IS NOT NULL"));
         assertEquals(1,count("SELECT count(*) FROM device_alarm WHERE device_id=? AND recovered_at IS NULL"));
-        assertEquals(2,count("SELECT count(*) FROM repair_ticket t JOIN device_alarm a ON a.id=t.alarm_id WHERE device_id=?"));
+        deliver(); assertEquals(2,count("SELECT count(*) FROM repair_ticket t JOIN device_alarm a ON a.id=t.alarm_id WHERE device_id=?"));
     }
-    @Test void dispatchFailureRollsBackEntireEventAndReplaySucceeds(){
-        var event=reading(1,75);
-        db.execute("ALTER TABLE repair_ticket ADD CONSTRAINT fail_dispatch CHECK (state <> 'WAITING') NOT VALID");
-        // Only new dispatches fail while this isolated test constraint exists.
-        try {assertThrows(DataAccessException.class,()->service.accept(topic,event));}
-        finally {db.execute("ALTER TABLE repair_ticket DROP CONSTRAINT fail_dispatch");}
-        assertEquals(0,count("SELECT count(*) FROM telemetry_event WHERE device_id=?"));
-        assertEquals(0,count("SELECT count(*) FROM device_alarm WHERE device_id=?"));
-        service.accept(topic,event);service.accept(topic,event);assertTrue(ticket()>0);
+    @Test void unavailableBrokerAndLostAckCreateOnlyOneTicket() {
+        service.accept(topic,reading(1,75));
+        var event=db.queryForObject("SELECT e.event_id FROM outbox_event e JOIN device_alarm a ON a.id=e.aggregate_id::bigint WHERE a.device_id=?",UUID.class,device);
+        for(int i=0;i<8;i++){
+            db.update("UPDATE outbox_event SET next_attempt_at=now() WHERE event_id=?",event);
+            assertTrue(dispatch.publishOne(id->{throw new java.io.IOException("unavailable");}));
+        }
+        assertEquals("DEAD",db.queryForObject("SELECT status FROM outbox_event WHERE event_id=?",String.class,event));
+        assertEquals(0,count("SELECT count(*) FROM repair_ticket t JOIN device_alarm a ON a.id=t.alarm_id WHERE device_id=?"));
+        try {
+            mvc.perform(post("/api/admin/outbox/"+event+"/replay").header("Authorization","Bearer "+tokens.issue("operator.a"))).andExpect(status().isForbidden());
+            mvc.perform(post("/api/admin/outbox/"+event+"/replay").header("Authorization","Bearer "+tokens.issue("admin"))).andExpect(status().isOk());
+        } catch(Exception ex){throw new AssertionError(ex);}
+        assertTrue(dispatch.publishOne(id->assertEquals(event,id)));
+        dispatch.consume(event);dispatch.consume(event);
+        assertEquals(1,count("SELECT count(*) FROM repair_ticket t JOIN device_alarm a ON a.id=t.alarm_id WHERE device_id=?"));
     }
     @Test void invalidFactoryIsRejected(){
         assertThrows(IllegalArgumentException.class,()->service.accept(topic.replace("factory/1/","factory/2/"),reading(1,75)));
@@ -81,7 +90,7 @@ class MaintenanceTest {
     @Test void dashboardCountsOnlyOpenTicketsInsideWorkshop() throws Exception {
         int initial = report("repair.a").at("/workshops/0/openTickets").intValue();
         service.accept(topic,reading(1,75));
-        var snapshot = report("repair.a");
+        deliver(); var snapshot = report("repair.a");
         assertEquals(initial+1,snapshot.at("/workshops/0/openTickets").intValue());
         assertEquals(90,snapshot.at("/batches/0/firstPassRate").intValue());
         var other = report("quality.b");
