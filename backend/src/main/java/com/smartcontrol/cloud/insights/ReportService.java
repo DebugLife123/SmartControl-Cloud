@@ -20,7 +20,10 @@ class ReportService {
     public InsightQuery.Result load(String actor,InsightQuery.Filter filter){
         var teams=reports.teams(actor,filter);
         // Resolve grants before every lookup, including a cache hit. Start the TTL before the query.
-        String key="insights:v1:"+actor+":"+teams+":"+filter;
+        String key;
+        try{key="insights:v1:"+java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(
+                java.security.MessageDigest.getInstance("SHA-256").digest(json.writeValueAsBytes(java.util.List.of(actor,teams,filter))));}
+        catch(Exception invalid){throw new IllegalStateException("Cannot encode report scope",invalid);}
         long deadline=System.nanoTime()+Duration.ofSeconds(4).toNanos();
         if(enabled){
             try{String cached=redis.opsForValue().get(key);if(cached!=null)return json.readValue(cached,InsightQuery.Result.class);}

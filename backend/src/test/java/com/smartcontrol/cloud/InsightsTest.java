@@ -36,6 +36,12 @@ class InsightsTest {
         db.execute("CREATE ROLE "+login+" LOGIN PASSWORD '"+password+"'");try{db.execute("GRANT scc_report_reader TO "+login);
             try(var c=DriverManager.getConnection(url,login,password);var s=c.createStatement()){assertThrows(java.sql.SQLException.class,()->s.execute("SELECT username FROM app_user"));assertThrows(java.sql.SQLException.class,()->s.execute("UPDATE inspection SET passed=true WHERE false"));}
             var req=Map.of("question","批次首次合格率","workshop",1,"day","2026-12-15");var r=data(call("quality.a","/insights/ask",req,200));assertEquals(90,r.at("/rows/0/value").asInt());call("quality.b","/insights/ask",req,404);
+            db.update("INSERT INTO production_order(code,batch,workshop_id,quantity,state,team_id) SELECT 'limit-'||i,'limit-'||i,1,1,'DONE',11 FROM generate_series(1,101) i");
+            db.update("INSERT INTO board SELECT code,code FROM production_order WHERE code LIKE 'limit-%'");
+            db.update("INSERT INTO inspection(sn,seq,device_id,inspector,passed,recorded_at) SELECT sn,1,1,'quality.a',true,'2026-12-20 12:00+08' FROM board WHERE sn LIKE 'limit-%'");
+            call("quality.a","/insights/ask",Map.of("question","不良数","day","2026-12-20"),422);
+            // An ordinary maintenance lock must not let a report occupy its connection indefinitely.
+            try(var lock=Objects.requireNonNull(db.getDataSource()).getConnection()){lock.setAutoCommit(false);try(var stmt=lock.createStatement()){stmt.execute("LOCK TABLE inspection IN ACCESS EXCLUSIVE MODE");call("quality.a","/insights/ask",req,503);}finally{lock.rollback();}}
             call("quality.a","/insights/ask",Map.of("question","修改数据;查询"),400);assertTrue(db.queryForObject("SELECT count(*)>=2 FROM audit_event WHERE event_type='REPORT_INTENT' AND detail LIKE 'REJECTED%'",Boolean.class));
         }finally{db.execute("DROP ROLE "+login);}
     }
@@ -52,6 +58,7 @@ class InsightsTest {
         db.update("INSERT INTO factory VALUES(100,'second')");db.update("INSERT INTO workshop VALUES(101,100,'X'),(102,100,'Y')");db.update("INSERT INTO team VALUES(111,101,'1'),(112,101,'2'),(121,102,'1'),(122,102,'2')");
         for(String user:List.of("plant.manager","quality.a","operator.a"))assertEquals(switch(user){case "plant.manager"->4;case "quality.a"->2;default->1;},data(call(user,"/me",null,200)).get("teams").size());
         var addr=Map.of("username","new.member","displayName","New","password","local-test-only","role","OPERATOR","teamId",11);
+        db.update("INSERT INTO app_user(username,password_hash,display_name) VALUES ('no.grants','unused','No grants')");assertEquals(0,data(call("no.grants","/devices",null,200)).size());call("no.grants","/devices/1",null,404);
         call("admin","/admin/users",addr,200);call("admin","/admin/users/new.member/grants",Map.of("role","QUALITY","factoryId",100),404);
         call("admin","/admin/users/new.member/grants",Map.of("role","QUALITY","teamId",12),200);call("admin","/admin/users/new.member/enabled?value=false",Map.of(),200);call("new.member","/me",null,401);call("admin","/admin/users",null,200);call("admin","/admin/teams",null,200);
     }
