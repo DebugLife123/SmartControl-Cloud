@@ -1,6 +1,6 @@
 # 智控云 · SmartControl Cloud
 
-面向智能控制器制造的企业应用演示项目。当前已交付按车间隔离的设备台账、生产工单、质检录入和批次追溯。[验收记录与账号权限](docs/acceptance/01-foundation.md) · [UI 原型](docs/design/phase-01/README.md)
+面向智能控制器制造的企业应用演示项目。当前已交付按车间隔离的设备台账、生产工单、质检录入、批次追溯、设备告警和维修复核。[验收记录与账号权限](docs/acceptance/01-foundation.md) · [UI 原型](docs/design/phase-01/README.md)
 
 ## 本地运行
 
@@ -25,6 +25,10 @@ npm run dev
 ## 第二阶段演示
 
 使用 `planner.a` 在「生产工单」创建草稿、下发并开工，使用 `quality.a` 在「质检录入」提交初检与复检，最后由计划员完工。使用 `supervisor.a` 打开「批次追溯」，查看 `BATCH-A-001` 的首次合格率，并在第 2 页打开 `SN-A-010` 的履历。账号密码沿用本地 `.env` 的 `DEMO_PASSWORD`。[验收结果与运行截图](docs/acceptance/02-production-quality.md)
+
+## 第三阶段演示
+
+运行 `docker compose up -d --wait` 启动数据库和本地 MQTT Broker。后端完成订阅后，在项目根目录运行 `python simulator/replay.py --stage all`，即可在「设备告警」查看模拟测试台的超限和恢复过程。用 `repair.a` 接单并填写实际原因与处理措施，再用 `supervisor.a` 退回或关闭工单。用 `quality.a` 打开 `SN-A-010` 查看同工位告警。[验收记录、模拟器分步命令与截图](docs/acceptance/03-device-maintenance.md)
 
 ## 开发路线
 
