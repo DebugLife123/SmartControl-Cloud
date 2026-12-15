@@ -59,6 +59,12 @@ class WorkshopAccessTest {
         mvc.perform(get("/api/devices?workshopId=2").header("Authorization", a)).andExpect(status().isOk()).andExpect(content().json("[]"));
         mvc.perform(get("/api/devices?code=B01").header("Authorization", a)).andExpect(content().json("[]"));
     }
+    @Test void publicApiDocumentationDescribesProtectedCommands() throws Exception {
+        mvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
+            .andExpect(jsonPath("$.components.securitySchemes.JWT.scheme").value("bearer"))
+            .andExpect(jsonPath("$.paths['/api/orders'].post.responses['409']").exists());
+        mvc.perform(get("/api/reports/quality")).andExpect(status().isUnauthorized());
+    }
     @Test void incorrectPasswordFails() throws Exception {
         mvc.perform(post("/api/auth/login").contentType("application/json").content("{\"username\":\"quality.a\",\"password\":\"incorrect\"}"))
                 .andExpect(status().isUnauthorized());
