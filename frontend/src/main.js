@@ -43,6 +43,7 @@ const router = createRouter({
         },
         { path: "batches", component: Trace, meta: { title: "批次追溯" } },
         { path: "boards/:sn", component: Trace, meta: { title: "单板履历" } },
+        { path: "organization", component: () => import("./Organization.vue"), meta:{title:"组织与授权"} },
         { path: "reports", component: () => import("./Reports.vue"), meta: { title: "质量看板" } },
         { path: "devices", component: Register },
         { path: "devices/:id", component: Detail },

@@ -1,6 +1,7 @@
 <script setup>
 import { ref, reactive, computed, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import OperationBoard from "./OperationBoard.vue";
 import { api, session } from "./session.js";
 import {
   states,
@@ -23,8 +24,11 @@ const form = reactive({
   code: "",
   batch: "",
   workshopId: session.user.workshops[0]?.id,
-  quantity: 10,
+  quantity: 10, teamId:null,routeId:null,
 });
+const routes=ref([]);
+watch(()=>form.workshopId,async id=>{form.teamId=session.user.teams.find(t=>t.workshopId===id)?.id;form.routeId=null;if(!id)return;try{const r=await api('/orders/options/routes?workshopId='+id);if(id===form.workshopId){routes.value=r;form.routeId=r[0]?.id;}}catch(e){message.value=feedback(e);}}, {immediate:true});
+async function reload(reason){await load();if(reason)message.value=reason;}
 const visible = computed(() =>
   orders.value.filter((o) =>
     (o.code + " " + o.batch).includes(filter.value.trim()),
@@ -151,7 +155,7 @@ async function move() {
               {{ w.name }}
             </option>
           </select></label
-        ><label>工序<input value="功能测试" readonly /></label
+        ><label>班组<select v-model="form.teamId"><option v-for="t in session.user.teams.filter(x=>x.workshopId===form.workshopId)" :value="t.id" :key="t.id">{{t.name}}</option></select></label><label>工艺路线<select v-model="form.routeId"><option v-for="r in routes" :key="r.id" :value="r.id">{{r.name}} v{{r.version}}</option></select></label
         ><label
           >计划数量<input
             type="number"
@@ -195,6 +199,7 @@ async function move() {
         {{ actions[order.state] }}
       </button>
     </section>
+    <OperationBoard v-if="order.operations?.length" :order="order" @refresh="reload" />
     <section class="panel block scroll">
       <h2>流转记录</h2>
       <table>
