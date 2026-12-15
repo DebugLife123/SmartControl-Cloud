@@ -1,0 +1,87 @@
+package com.smartcontrol.cloud;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.smartcontrol.cloud.maintenance.TelemetryService;
+import com.smartcontrol.cloud.maintenance.TelemetryService.Reading;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.*;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.DataAccessException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@SpringBootTest(properties={"smartcontrol.demo-password=test-password","smartcontrol.jwt-secret=phase-three-integration-test-key-00001"})
+@AutoConfigureMockMvc
+class MaintenanceTest {
+    static final String SCHEMA="test_"+UUID.randomUUID().toString().replace("-","");
+    @DynamicPropertySource static void database(DynamicPropertyRegistry p){
+        p.add("spring.flyway.schemas",()->SCHEMA);
+        p.add("spring.datasource.hikari.schema",()->SCHEMA);
+    }
+    @Autowired TelemetryService service;
+    @Autowired JdbcTemplate db;
+    @Autowired Tokens tokens;
+    @Autowired MockMvc mvc;
+    @Autowired ObjectMapper json;
+    String code,topic;
+    long device;
+    @BeforeEach void setup(){
+        code="T-"+UUID.randomUUID();
+        topic="factory/1/devices/"+code+"/telemetry";
+        device=db.queryForObject("INSERT INTO device(code,name,workshop_id,station) VALUES (?,'测试台',1,'工位') RETURNING id",Long.class,code);
+    }
+    Reading reading(int seq,int celsius){return new Reading(UUID.randomUUID(),code,seq,Instant.parse("2026-12-15T01:08:00Z").plusSeconds(seq),BigDecimal.valueOf(celsius));}
+    int count(String sql){return db.queryForObject(sql,Integer.class,device);}
+    long ticket(){return db.queryForObject("SELECT t.id FROM repair_ticket t JOIN device_alarm a ON a.id=t.alarm_id WHERE device_id=?",Long.class,device);}
+    @Test void duplicatesLateRecoveryAndReopen(){
+        for(int i=1;i<10;i++)service.accept(topic,reading(i,75));
+        var tenth=reading(10,75);service.accept(topic,tenth);service.accept(topic,tenth);service.accept(topic,reading(4,65));
+        assertEquals(10,count("SELECT sample_count FROM device_alarm WHERE device_id=? AND recovered_at IS NULL"));
+        assertEquals(11,count("SELECT count(*) FROM telemetry_event WHERE device_id=?"));
+        assertEquals(1,count("SELECT count(*) FROM telemetry_event WHERE device_id=? AND late"));
+        service.accept(topic,reading(11,70));service.accept(topic,reading(12,76));
+        assertEquals(1,count("SELECT count(*) FROM device_alarm WHERE device_id=? AND recovered_at IS NOT NULL"));
+        assertEquals(1,count("SELECT count(*) FROM device_alarm WHERE device_id=? AND recovered_at IS NULL"));
+        assertEquals(2,count("SELECT count(*) FROM repair_ticket t JOIN device_alarm a ON a.id=t.alarm_id WHERE device_id=?"));
+    }
+    @Test void dispatchFailureRollsBackEntireEventAndReplaySucceeds(){
+        var event=reading(1,75);
+        db.execute("ALTER TABLE repair_ticket ADD CONSTRAINT fail_dispatch CHECK (state <> 'WAITING') NOT VALID");
+        // Only new dispatches fail while this isolated test constraint exists.
+        try {assertThrows(DataAccessException.class,()->service.accept(topic,event));}
+        finally {db.execute("ALTER TABLE repair_ticket DROP CONSTRAINT fail_dispatch");}
+        assertEquals(0,count("SELECT count(*) FROM telemetry_event WHERE device_id=?"));
+        assertEquals(0,count("SELECT count(*) FROM device_alarm WHERE device_id=?"));
+        service.accept(topic,event);service.accept(topic,event);assertTrue(ticket()>0);
+    }
+    @Test void invalidFactoryIsRejected(){
+        assertThrows(IllegalArgumentException.class,()->service.accept(topic.replace("factory/1/","factory/2/"),reading(1,75)));
+        assertEquals(0,count("SELECT count(*) FROM telemetry_event WHERE device_id=?"));
+    }
+    void act(long ticket,String actor,String action,int version,int expected) throws Exception {
+        mvc.perform(post("/api/repairs/"+ticket+"/actions").header("Authorization","Bearer "+tokens.issue(actor))
+            .contentType("application/json").content(json.writeValueAsBytes(Map.of("action",action,"version",version,"cause","滤网积尘","treatment","清理并复测","note","复测记录"))))
+            .andExpect(status().is(expected));
+    }
+    @Test void repairReviewOwnershipScopeAndAudit() throws Exception {
+        service.accept(topic,reading(1,75));long id=ticket();service.accept(topic,reading(2,70));
+        mvc.perform(get("/api/repairs/"+id).header("Authorization","Bearer "+tokens.issue("quality.b"))).andExpect(status().isNotFound());
+        mvc.perform(get("/api/alarms").param("device",code).header("Authorization","Bearer "+tokens.issue("quality.b"))).andExpect(content().json("[]"));
+        act(id,"repair.a","CLAIM",0,200);act(id,"repair.a","CLAIM",0,409);act(id,"repair.a","SUBMIT",1,200);
+        act(id,"repair.a","APPROVE",2,403);act(id,"supervisor.a","RETURN",2,200);act(id,"repair.a","SUBMIT",3,200);act(id,"supervisor.a","APPROVE",4,200);
+        mvc.perform(get("/api/repairs/"+id).header("Authorization","Bearer "+tokens.issue("supervisor.a")))
+            .andExpect(jsonPath("$.state").value("CLOSED")).andExpect(jsonPath("$.closed_at").isNotEmpty())
+            .andExpect(jsonPath("$.recovered_at").isNotEmpty()).andExpect(jsonPath("$.history.length()").value(6))
+            .andExpect(jsonPath("$.history[3].actor").value("supervisor.a"));
+    }
+}
