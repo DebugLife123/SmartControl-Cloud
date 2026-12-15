@@ -16,7 +16,7 @@ class RouteCatalog {
     private final JdbcTemplate db; private final OrganizationScope scope;private final CommandReceipts receipts;
     RouteCatalog(JdbcTemplate db,OrganizationScope scope,CommandReceipts receipts){this.db=db;this.scope=scope;this.receipts=receipts;}
     @PostMapping @Transactional Object revise(Principal principal,@RequestHeader("Idempotency-Key")UUID key,@RequestBody Revision form){
-        String actor=principal.getName();scope.role(actor,"ADMIN");scope.workshop(actor,form.workshop());
+        String actor=principal.getName();scope.requireEitherRole(actor,"ADMIN","PLANT_MANAGER");scope.workshop(actor,form.workshop());
         if(!db.queryForObject("SELECT EXISTS(SELECT FROM user_workshop WHERE username=? AND workshop_id=?) OR EXISTS(SELECT FROM user_factory f JOIN workshop w ON w.factory_id=f.factory_id WHERE f.username=? AND w.id=?)",Boolean.class,actor,form.workshop(),actor,form.workshop()))throw new ResponseStatusException(FORBIDDEN);
         if(!code(form.code())||!label(form.name())||form.steps()==null||form.steps().isEmpty()||form.steps().size()>20)throw new ResponseStatusException(BAD_REQUEST);
         var seen=new HashSet<String>();for(var step:form.steps())if(step==null||!code(step.code())||!seen.add(step.code())||!label(step.name())||!("QUALITY".equals(step.role())||"OPERATOR".equals(step.role())))throw new ResponseStatusException(BAD_REQUEST);

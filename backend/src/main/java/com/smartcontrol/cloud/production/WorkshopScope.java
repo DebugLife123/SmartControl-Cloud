@@ -19,6 +19,11 @@ public class WorkshopScope {
     private final OrganizationScope organization;
     WorkshopScope(JdbcTemplate db, OrganizationScope organization) { this.db = db; this.organization = organization; }
     public void role(String actor, String role) { organization.role(actor, role); }
+    void operationRole(String actor,String role,boolean review){
+        if(review)organization.requireEitherRole(actor,"QUALITY","SUPERVISOR");
+        else if("OPERATOR".equals(role))organization.requireEitherRole(actor,"OPERATOR","TEAM_LEAD");
+        else organization.role(actor,role);
+    }
     void workshop(String actor, long workshop) { organization.workshop(actor, workshop); }
     void team(String actor, long team) { organization.team(actor, team); }
     Map<String,Object> order(String actor, String code) { return one(db.queryForList(ORDERS + " AND o.code=?", actor, code)); }

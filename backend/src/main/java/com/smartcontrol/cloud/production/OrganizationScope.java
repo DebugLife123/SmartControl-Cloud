@@ -17,6 +17,10 @@ public class OrganizationScope {
         if (!db.queryForObject("SELECT EXISTS(SELECT FROM user_role ur JOIN app_user u ON u.username=ur.username WHERE u.username=? AND u.enabled AND ur.role_code=?)", Boolean.class, actor, role))
             throw new ResponseStatusException(FORBIDDEN);
     }
+    public void requireEitherRole(String actor,String primary,String alternate){
+        if(!db.queryForObject("SELECT EXISTS(SELECT FROM user_role r JOIN app_user u USING(username) WHERE r.username=? AND u.enabled AND r.role_code IN (?,?))",Boolean.class,actor,primary,alternate))
+            throw new ResponseStatusException(FORBIDDEN);
+    }
     public void workshop(String actor, long workshop) {
         if (!db.queryForObject("""
             SELECT EXISTS(SELECT FROM user_authorized_team uat JOIN team t ON t.id=uat.team_id WHERE uat.username=? AND t.workshop_id=?)

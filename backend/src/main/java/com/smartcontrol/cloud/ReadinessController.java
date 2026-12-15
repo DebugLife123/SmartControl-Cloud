@@ -9,7 +9,7 @@ class ReadinessController {
     private final JdbcTemplate db;
     ReadinessController(JdbcTemplate db) { this.db=db; }
     @GetMapping("/health/ready") Map<String,String> ready() {
-        db.queryForObject("SELECT count(*) FROM workshop", Integer.class);
-        return Map.of("status","UP");
+        boolean delayed=Boolean.TRUE.equals(db.queryForObject("SELECT EXISTS(SELECT FROM outbox_event WHERE status='DEAD' OR (status='PENDING' AND last_error IS NOT NULL))",Boolean.class));
+        return Map.of("status","UP","dispatch",delayed?"DEGRADED":"READY");
     }
 }

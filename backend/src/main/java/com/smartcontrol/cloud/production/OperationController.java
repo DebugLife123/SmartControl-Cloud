@@ -23,7 +23,7 @@ class OperationController {
             if(!"RUNNING".equals(row.get("order_state")))throw new ResponseStatusException(CONFLICT);
             String opRole=(String)row.get("role_code"),action=form.action();
             String requiredRole=switch(action){case "PASS","FAIL"->"QUALITY";case "START","COMPLETE","PAUSE","RESUME","REWORK_START"->opRole;default->throw new ResponseStatusException(BAD_REQUEST);};
-            scope.role(actor,requiredRole);
+            scope.operationRole(actor,requiredRole,action.equals("PASS")||action.equals("FAIL"));
             long team=((Number)db.queryForObject("SELECT team_id FROM production_order WHERE code=?",Long.class,code)).longValue();scope.team(actor,team);
             String state=(String)row.get("state");int version=((Number)row.get("version")).intValue();if(version!=form.version())throw new ResponseStatusException(CONFLICT);
             if(action.equals("PASS")||action.equals("FAIL")){
