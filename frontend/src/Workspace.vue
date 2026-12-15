@@ -38,6 +38,7 @@ onMounted(profile);
         >
         <RouterLink to="/alarms">设备告警</RouterLink
         ><RouterLink to="/repairs">维修工单</RouterLink>
+        <RouterLink to="/reports">质量看板</RouterLink>
       </nav>
     </aside>
     <section class="desk">
