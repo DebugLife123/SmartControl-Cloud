@@ -96,7 +96,7 @@ docker compose exec -T postgres pg_restore --exit-on-error -U smartcontrol -d sm
 
 ## 开发路线
 
-阅读 [项目总纲与架构](agent.md)，了解六个业务模块、首版范围、技术选型和跨模块规则。按顺序实施五个阶段，每份规划包含工时、开发任务、验收样例和扩展边界。
+阅读 [项目总纲与架构](agent.md)，了解项目定位、首版范围、技术选型、跨模块规则及后续三阶段路线。已完成五阶段 MVP。下一轮扩展按 [第六至第八阶段规划](docs/roadmap/06-08-completion-plan.md) 顺序实施：P0 制造核心、P1 报表与 AI、P2 部署安全与运维；具体依赖、工时、任务、验收表和跨阶段完成标准均在规划文档中。
 
 1. [业务骨架与车间权限](docs/phases/01-foundation.md)
 2. [生产工单与质量追溯](docs/phases/02-production-quality.md)
