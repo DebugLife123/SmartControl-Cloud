@@ -36,6 +36,8 @@ onMounted(profile);
           :class="{ 'router-link-active': route.params.sn }"
           >批次追溯</RouterLink
         >
+        <RouterLink to="/alarms">设备告警</RouterLink
+        ><RouterLink to="/repairs">维修工单</RouterLink>
       </nav>
     </aside>
     <section class="desk">

@@ -1,4 +1,5 @@
 <script setup>
+import RelatedAlarms from "./RelatedAlarms.vue";
 import { computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { api } from "./session.js";
@@ -165,8 +166,8 @@ function goPage(p) {
             <p v-if="h.prior_seq">关联第 {{ h.prior_seq }} 次检测</p>
           </li>
         </ol>
-      </section></template
-    ></template
-  >
+      </section>
+      <RelatedAlarms :history="board.history" /></template
+  ></template>
   <p v-if="error" role="alert" class="notice">{{ error }}</p>
 </template>

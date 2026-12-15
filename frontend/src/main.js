@@ -2,6 +2,8 @@ import { createApp } from "vue";
 import { createRouter, createWebHistory } from "vue-router";
 import App from "./App.vue";
 import Login from "./Login.vue";
+import Alarms from "./Alarms.vue";
+import Repairs from "./Repairs.vue";
 import Orders from "./Orders.vue";
 import Inspections from "./Inspections.vue";
 import Trace from "./Trace.vue";
@@ -32,6 +34,12 @@ const router = createRouter({
           path: "inspections",
           component: Inspections,
           meta: { title: "质检录入" },
+        },
+        { path: "alarms/:id?", component: Alarms, meta: { title: "设备告警" } },
+        {
+          path: "repairs/:id?",
+          component: Repairs,
+          meta: { title: "维修工单" },
         },
         { path: "batches", component: Trace, meta: { title: "批次追溯" } },
         { path: "boards/:sn", component: Trace, meta: { title: "单板履历" } },
