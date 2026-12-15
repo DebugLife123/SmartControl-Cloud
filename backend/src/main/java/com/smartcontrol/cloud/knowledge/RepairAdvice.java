@@ -41,7 +41,8 @@ class AdviceController {
     record Question(String question) {}
     private final RepairAdvice advice;
     private final JdbcTemplate db;
-    AdviceController(RepairAdvice advice,JdbcTemplate db){this.advice=advice;this.db=db;}
+    private final io.micrometer.core.instrument.MeterRegistry metrics;
+    AdviceController(RepairAdvice advice,JdbcTemplate db, io.micrometer.core.instrument.MeterRegistry metrics){this.metrics=metrics;this.advice=advice;this.db=db;}
     @PostMapping RepairAdvice.Answer ask(@PathVariable long id,@RequestBody Question input,Principal user){
         var context=WorkshopScope.one(db.queryForList("""
             SELECT d.model_code,a.kind FROM repair_ticket t JOIN device_alarm a ON a.id=t.alarm_id
@@ -49,6 +50,8 @@ class AdviceController {
             WHERE t.id=? AND uw.username=?
             """,id,user.getName()));
         if(input.question()==null||input.question().isBlank()||input.question().length()>400) throw new ResponseStatusException(BAD_REQUEST);
-        return advice.answer((String)context.get("model_code"),(String)context.get("kind"),input.question().strip());
+        var timer=io.micrometer.core.instrument.Timer.start(metrics);
+        var result=advice.answer((String)context.get("model_code"),(String)context.get("kind"),input.question().strip());
+        timer.stop(metrics.timer("scc.ai", "outcome",result.status()));return result;
     }
 }

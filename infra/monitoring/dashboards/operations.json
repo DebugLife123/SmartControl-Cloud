@@ -1,0 +1,239 @@
+{
+  "uid": "scc-ops",
+  "title": "智控云 · 运行监控",
+  "schemaVersion": 39,
+  "refresh": "5s",
+  "panels": [
+    {
+      "id": 1,
+      "title": "已收遥测",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "scc-prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "scc_mqtt_events"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "告警数",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "scc-prom"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "scc_alarms"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "消费完成",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "scc-prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 7,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "scc_dispatch_done"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "待投递 / 等待消费",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "scc-prom"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 7,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "scc_dispatch_backlog"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "待人工处理",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "scc-prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 14,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "scc_dispatch_dead"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "平均派单秒数",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "scc-prom"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 14,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "scc_dispatch_delay_seconds"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "发送尝试",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "scc-prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 21,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (outcome) (scc_publish_total)"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "消费尝试",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "scc-prom"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 21,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (outcome) (scc_consumer_total)"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "维修知识请求",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "scc-prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 28,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (outcome) (scc_ai_seconds_count)"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "知识服务平均时延",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "scc-prom"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 28,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(scc_ai_seconds_sum) / sum(scc_ai_seconds_count)"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "title": "HTTP p95 (s)",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "scc-prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 35,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95,sum by (le)(rate(http_server_requests_seconds_bucket[2m])))"
+        }
+      ]
+    }
+  ]
+}
