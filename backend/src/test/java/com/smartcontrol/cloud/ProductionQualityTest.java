@@ -1,0 +1,92 @@
+package com.smartcontrol.cloud;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.*;
+import java.util.concurrent.*;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+
+@SpringBootTest(properties={"smartcontrol.demo-password=test-password", "smartcontrol.jwt-secret=phase-two-integration-test-secret-00001"})
+@AutoConfigureMockMvc
+class ProductionQualityTest {
+    private static final String SCHEMA="test_"+UUID.randomUUID().toString().replace("-","");
+    @DynamicPropertySource static void database(DynamicPropertyRegistry p) {
+        p.add("spring.flyway.schemas",()->SCHEMA);
+        p.add("spring.datasource.hikari.schema",()->SCHEMA);
+    }
+    @Autowired MockMvc mvc;
+    @Autowired Tokens tokens;
+    @Autowired ObjectMapper json;
+    String key(){return UUID.randomUUID().toString();}
+    MvcResult write(String actor,String url,String key,Object body) throws Exception {
+        return mvc.perform(post("/api"+url).header("Authorization","Bearer "+tokens.issue(actor))
+                .header("Idempotency-Key",key).contentType("application/json").content(json.writeValueAsBytes(body))).andReturn();
+    }
+    MvcResult read(String actor,String url) throws Exception {
+        return mvc.perform(get("/api"+url).header("Authorization","Bearer "+tokens.issue(actor))).andReturn();
+    }
+    JsonNode ok(MvcResult r) throws Exception {
+        assertEquals(200,status(r)); return json.readTree(r.getResponse().getContentAsByteArray());
+    }
+    int status(MvcResult r){return r.getResponse().getStatus();}
+    String draft() throws Exception {
+        String code=key(); ok(write("planner.a","/orders",key(),Map.of("code",code,"batch",code,"workshopId",1,"quantity",1)));return code;
+    }
+    MvcResult move(String code,String key,int version,String state) throws Exception {
+        return write("planner.a","/orders/"+code+"/transitions",key,Map.of("version",version,"state",state));
+    }
+    String running() throws Exception {
+        String code=draft();ok(move(code,key(),0,"RELEASED"));ok(move(code,key(),1,"RUNNING"));return code;
+    }
+    @Test void draftCannotFinishAndEmptyBatchIsUndefined() throws Exception {
+        String code=draft();assertEquals(409,status(move(code,key(),0,"DONE")));
+        var order=ok(read("planner.a","/orders/"+code));assertEquals(1,order.get("history").size());assertEquals(0,order.get("version").asInt());
+        assertTrue(ok(read("supervisor.a","/batches/"+code)).get("firstPassRate").isNull());
+        assertEquals(404,status(read("quality.b","/batches/"+code)));
+    }
+    @Test void twoCompetingCompletionsProduceOneAuditEntry() throws Exception {
+        String code=running();var barrier=new CyclicBarrier(2);var pool=Executors.newFixedThreadPool(2);
+        try {
+            Callable<Integer> finish=()->{barrier.await(5,TimeUnit.SECONDS);return status(move(code,key(),2,"DONE"));};
+            var a=pool.submit(finish);var b=pool.submit(finish);
+            var statuses=new ArrayList<>(List.of(a.get(10,TimeUnit.SECONDS),b.get(10,TimeUnit.SECONDS)));
+            Collections.sort(statuses);assertEquals(List.of(200,409),statuses);
+            var order=ok(read("planner.a","/orders/"+code));assertEquals(3,order.get("version").asInt());
+            assertEquals(4,order.get("history").size());assertEquals("DONE",order.at("/history/3/state").asText());
+        } finally {pool.shutdownNow();}
+    }
+    @Test void identicalRequestReplaysEvenAfterAnotherTransition() throws Exception {
+        String code=draft(),id=key();var first=ok(move(code,id,0,"RELEASED"));ok(move(code,key(),1,"RUNNING"));
+        assertEquals(first,ok(move(code,id,0,"RELEASED")));assertEquals(409,status(move(code,id,1,"RUNNING")));
+    }
+    @Test void sampleBatchKeepsFirstResult() throws Exception {
+        var batch=ok(read("supervisor.a","/batches/BATCH-A-001"));assertEquals(9,batch.get("firstPassed").asInt());
+        assertEquals(10,batch.get("inspected").asInt());assertEquals(90,batch.get("firstPassRate").asInt());
+        var history=ok(read("supervisor.a","/boards/SN-A-010")).get("history");assertEquals(2,history.size());
+        assertFalse(history.get(0).get("passed").asBoolean());assertTrue(history.get(1).get("passed").asBoolean());
+        assertEquals(history.get(0).get("id"),history.get(1).get("prior_id"));
+        assertEquals(404,status(read("quality.b","/boards/SN-A-010")));
+    }
+    @Test void inspectionRequiresRunningOrderValidDeviceAndRoleAndReplays() throws Exception {
+        String code=draft(),sn=code+"-0001";
+        var initial=new HashMap<String,Object>(Map.of("sn",sn,"deviceId",1,"passed",false,"defect","F01"));
+        assertEquals(409,status(write("quality.a","/inspections",key(),initial)));
+        ok(move(code,key(),0,"RELEASED"));ok(move(code,key(),1,"RUNNING"));
+        initial.put("deviceId",2);assertEquals(404,status(write("quality.a","/inspections",key(),initial)));initial.put("deviceId",1);
+        initial.remove("defect");assertEquals(400,status(write("quality.a","/inspections",key(),initial)));initial.put("defect","F01");
+        var first=ok(write("quality.a","/inspections",key(),initial));String id=key();
+        var repeat=Map.of("sn",sn,"deviceId",1,"passed",true,"priorId",first.get("id").asLong());
+        var second=ok(write("quality.a","/inspections",id,repeat));assertEquals(second,ok(write("quality.a","/inspections",id,repeat)));
+        assertEquals(2,ok(read("quality.a","/boards/"+sn)).get("history").size());
+        assertEquals(403,status(write("quality.a","/orders/"+code+"/transitions",key(),Map.of("state","DONE","version",2))));
+    }
+}
