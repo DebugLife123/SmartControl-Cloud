@@ -100,6 +100,12 @@ class ProductionQualityTest {
         assertEquals(0,row.get("first_rate").asInt());assertEquals(50,row.get("final_rate").asInt());assertEquals(1,row.get("defective").asInt());assertEquals(2,result.get("defects").size());
         assertEquals(2,ok(read("quality.a",path+"&operation=FUNCTION_TEST")).get("defects").size());assertTrue(ok(read("quality.a",path+"&operation=QUALITY_CHECK")).get("quality").isEmpty());assertTrue(ok(read("quality.b",path)).get("quality").isEmpty());
     }
+    @Test void routeRevisionsAreAppendOnlyAndReleaseFreezesSelectedVersion() throws Exception {
+        var form=Map.of("workshop",1,"code","T-CUSTOM","name","Custom","steps",List.of(Map.of("code","STEP_A","name","A","role","OPERATOR")));
+        String id=key();var one=ok(write("admin","/admin/routes",id,form));assertEquals(one,ok(write("admin","/admin/routes",id,form)));
+        assertEquals(403,status(write("quality.a","/admin/routes",key(),form)));String order=key();ok(write("planner.a","/orders",key(),Map.of("code",order,"batch",order,"workshopId",1,"quantity",1,"routeId",one.get("id").asLong())));
+        ok(move(order,key(),0,"RELEASED"));assertEquals(2,ok(write("admin","/admin/routes",key(),form)).get("version").asInt());assertEquals(one.get("id"),ok(read("planner.a","/orders/"+order)).get("route_id"));
+    }
     @Test void identicalRequestReplaysEvenAfterAnotherTransition() throws Exception {
         String code=draft(),id=key();var first=ok(move(code,id,0,"RELEASED"));ok(move(code,key(),1,"RUNNING"));
         assertEquals(first,ok(move(code,id,0,"RELEASED")));assertEquals(409,status(move(code,id,1,"RUNNING")));
