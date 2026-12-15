@@ -2,6 +2,10 @@ import { createApp } from "vue";
 import { createRouter, createWebHistory } from "vue-router";
 import App from "./App.vue";
 import Login from "./Login.vue";
+import Orders from "./Orders.vue";
+import Inspections from "./Inspections.vue";
+import Trace from "./Trace.vue";
+import "./production.css";
 import Workspace from "./Workspace.vue";
 import Register from "./Register.vue";
 import Detail from "./Detail.vue";
@@ -19,6 +23,18 @@ const router = createRouter({
       component: Workspace,
       children: [
         { path: "", redirect: "/devices" },
+        {
+          path: "orders/:code?",
+          component: Orders,
+          meta: { title: "生产工单" },
+        },
+        {
+          path: "inspections",
+          component: Inspections,
+          meta: { title: "质检录入" },
+        },
+        { path: "batches", component: Trace, meta: { title: "批次追溯" } },
+        { path: "boards/:sn", component: Trace, meta: { title: "单板履历" } },
         { path: "devices", component: Register },
         { path: "devices/:id", component: Detail },
       ],

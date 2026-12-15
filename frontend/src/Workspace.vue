@@ -23,14 +23,29 @@ onMounted(profile);
 <template>
   <div class="workspace">
     <aside class="rail">
-      <Brand /><RouterLink class="nav" to="/devices"
-        ><span aria-hidden="true">▤</span> 设备台账</RouterLink
-      >
+      <Brand />
+      <nav class="module-nav">
+        <RouterLink to="/devices">设备台账</RouterLink
+        ><RouterLink to="/orders">生产工单</RouterLink
+        ><RouterLink
+          v-if="session.user?.roles.includes('质检员')"
+          to="/inspections"
+          >质检录入</RouterLink
+        ><RouterLink
+          to="/batches"
+          :class="{ 'router-link-active': route.params.sn }"
+          >批次追溯</RouterLink
+        >
+      </nav>
     </aside>
     <section class="desk">
       <header>
         <span>{{
-          route.params.id ? "设备台账　/　设备详情" : "工作台　/　设备台账"
+          route.meta.title
+            ? "工作台　/　" + route.meta.title
+            : route.params.id
+              ? "设备台账　/　设备详情"
+              : "工作台　/　设备台账"
         }}</span>
         <div v-if="session.user">
           {{ session.user.workshops.map((w) => w.name).join("、") }} ·
