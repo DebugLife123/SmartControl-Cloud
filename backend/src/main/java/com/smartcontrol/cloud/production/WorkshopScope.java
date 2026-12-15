@@ -10,23 +10,18 @@ import static org.springframework.http.HttpStatus.*;
 @Component
 public class WorkshopScope {
     static final String ORDERS = """
-        SELECT o.*, w.name AS workshop FROM production_order o
-        JOIN workshop w ON w.id=o.workshop_id JOIN user_workshop uw ON uw.workshop_id=w.id
-        WHERE uw.username=?
+        SELECT o.*, w.name AS workshop, t.name AS team
+        FROM production_order o JOIN workshop w ON w.id=o.workshop_id JOIN team t ON t.id=o.team_id
+        JOIN user_authorized_team uat ON uat.team_id=o.team_id
+        WHERE uat.username=?
         """;
     private final JdbcTemplate db;
-    WorkshopScope(JdbcTemplate db) { this.db = db; }
-    public void role(String actor, String role) {
-        if (!db.queryForObject("SELECT EXISTS(SELECT FROM user_role WHERE username=? AND role_code=?)", Boolean.class, actor, role))
-            throw new ResponseStatusException(FORBIDDEN);
-    }
-    void workshop(String actor, long workshop) {
-        if (!db.queryForObject("SELECT EXISTS(SELECT FROM user_workshop WHERE username=? AND workshop_id=?)", Boolean.class, actor, workshop))
-            throw new ResponseStatusException(NOT_FOUND);
-    }
-    Map<String,Object> order(String actor, String code) {
-        return one(db.queryForList(ORDERS + " AND o.code=?", actor, code));
-    }
+    private final OrganizationScope organization;
+    WorkshopScope(JdbcTemplate db, OrganizationScope organization) { this.db = db; this.organization = organization; }
+    public void role(String actor, String role) { organization.role(actor, role); }
+    void workshop(String actor, long workshop) { organization.workshop(actor, workshop); }
+    void team(String actor, long team) { organization.team(actor, team); }
+    Map<String,Object> order(String actor, String code) { return one(db.queryForList(ORDERS + " AND o.code=?", actor, code)); }
     public static Map<String,Object> one(List<Map<String,Object>> rows) {
         return rows.stream().findFirst().orElseThrow(() -> new ResponseStatusException(NOT_FOUND));
     }
