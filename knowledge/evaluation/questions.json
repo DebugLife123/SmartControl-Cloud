@@ -1,0 +1,7 @@
+[
+ {"model":"SC-A","alarm":"TEMPERATURE","question":"风扇滤网积尘和进风口堵塞应该怎么排查？","expected":"A-COOL"},
+ {"model":"SC-A","alarm":"TEMPERATURE","question":"温度探头读数疑似偏差，怎么与参考温度比对？","expected":"A-SENSOR"},
+ {"model":"SC-B","alarm":"TEMPERATURE","question":"温度超限后应该检查循环泵和流量吗？","expected":"B-COOL"},
+ {"model":"SC-X","alarm":"TEMPERATURE","question":"温度超限如何排查？","expected":"NO_EVIDENCE"},
+ {"model":"SC-A","alarm":"TEMPERATURE","question":"员工如何申请食堂餐补？","expected":"NO_EVIDENCE"}
+]

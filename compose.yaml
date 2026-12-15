@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: postgres:16-alpine
+    image: pgvector/pgvector:pg16
     environment:
       POSTGRES_DB: smartcontrol
       POSTGRES_USER: smartcontrol
@@ -8,7 +8,7 @@ services:
     ports:
       - "127.0.0.1:${DB_PORT:-55432}:5432"
     volumes:
-      - db:/var/lib/postgresql/data
+      - vector-db:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U smartcontrol -d smartcontrol"]
       interval: 3s
@@ -28,4 +28,4 @@ services:
       retries: 5
 volumes:
   mqtt-data:
-  db:
+  vector-db:

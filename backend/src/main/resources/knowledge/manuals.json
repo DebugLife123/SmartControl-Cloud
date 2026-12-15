@@ -1,0 +1,5 @@
+[
+ {"manualId":"A-COOL","version":"1.0","section":"2.1","title":"SC-A 风冷测试台维护手册 · 滤网与风道","modelCode":"SC-A","alarmCode":"TEMPERATURE","body":"记录温度告警的发生时刻，对照设备显示的风扇运行状态。按现场维护规程检查进风口滤网和风道是否堵塞，清理后记录复测温度。"},
+ {"manualId":"A-SENSOR","version":"1.0","section":"3.2","title":"SC-A 温度测量手册 · 读数比对","modelCode":"SC-A","alarmCode":"TEMPERATURE","body":"记录探头读数和同位置参考温度，检查两者是否持续偏离。把采样时刻、探头编号和比对结果附在维修单中。"},
+ {"manualId":"B-COOL","version":"1.1","section":"4.1","title":"SC-B 液冷测试台维护手册 · 循环状态","modelCode":"SC-B","alarmCode":"TEMPERATURE","body":"在设备面板查看循环泵状态与流量指示，对照告警时段的循环记录。按现场规程复核循环状态，记录恢复后的流量和温度。"}
+]
