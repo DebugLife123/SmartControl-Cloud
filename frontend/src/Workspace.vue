@@ -39,6 +39,7 @@ onMounted(profile);
         <RouterLink to="/alarms">设备告警</RouterLink
         ><RouterLink to="/repairs">维修工单</RouterLink>
         <RouterLink to="/reports">质量看板</RouterLink>
+        <RouterLink to="/insights">运营分析</RouterLink>
         <RouterLink v-if="session.user?.roles.includes('平台管理员')" to="/organization">组织与授权</RouterLink>
       </nav>
     </aside>

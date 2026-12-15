@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import RepairCases from './RepairCases.vue';
 import RepairAdvice from "./RepairAdvice.vue";
 import { api, session } from "./session.js";
 import { feedback } from "./production.js";
@@ -222,6 +223,7 @@ async function act(row, action) {
         </div>
       </section>
     </div>
+    <RepairCases :key="'cases-'+detail.ticket_id" :ticket="detail.ticket_id" />
     <RepairAdvice :key="detail.ticket_id" :ticket="detail.ticket_id" />
     <section class="panel block scroll">
       <h2>处理历史</h2>
