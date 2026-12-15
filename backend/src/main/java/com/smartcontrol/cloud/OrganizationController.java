@@ -4,6 +4,7 @@ import com.smartcontrol.cloud.production.OrganizationScope;
 import java.security.Principal;
 import java.util.*;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
@@ -12,26 +13,42 @@ import static org.springframework.http.HttpStatus.*;
 @RestController @RequestMapping("/api/admin")
 class OrganizationController {
     record User(String username,String displayName,String password,String role,Long teamId,Long factoryId,Boolean enabled) {}
-    private final JdbcTemplate db; private final OrganizationScope scope; private final org.springframework.security.crypto.password.PasswordEncoder encoder;
-    OrganizationController(JdbcTemplate db,OrganizationScope scope,org.springframework.security.crypto.password.PasswordEncoder encoder){this.db=db;this.scope=scope;this.encoder=encoder;}
-    @GetMapping("/teams") List<Map<String,Object>> teams(Principal actor){scope.role(actor.getName(),"ADMIN");return db.queryForList("SELECT t.id,t.name,t.workshop_id,w.name AS workshop,w.factory_id,f.name AS factory FROM team t JOIN workshop w ON w.id=t.workshop_id JOIN factory f ON f.id=w.factory_id ORDER BY t.id");}
-    @GetMapping("/users") List<Map<String,Object>> users(Principal actor){scope.role(actor.getName(),"ADMIN");return db.queryForList("SELECT u.username,u.display_name,u.enabled,array_agg(DISTINCT r.code) FILTER(WHERE r.code IS NOT NULL) AS roles,array_agg(DISTINCT t.name) FILTER(WHERE t.name IS NOT NULL) AS teams FROM app_user u LEFT JOIN user_role ur ON ur.username=u.username LEFT JOIN app_role r ON r.code=ur.role_code LEFT JOIN user_team ut ON ut.username=u.username LEFT JOIN team t ON t.id=ut.team_id GROUP BY u.username ORDER BY u.username");}
-    @PostMapping("/users") @Transactional Map<String,Object> create(Principal actor,@RequestBody User form){
-        scope.role(actor.getName(),"ADMIN");
-        if(form.username()==null||!form.username().matches("[a-z][a-z0-9._-]{2,31}")||form.password()==null||form.password().length()<8||form.displayName()==null||form.displayName().isBlank()||form.role()==null)throw new ResponseStatusException(BAD_REQUEST);
-        if(form.teamId()!=null)scope.team(actor.getName(),form.teamId()); else if(form.factoryId()!=null)scope.factory(actor.getName(),form.factoryId()); else throw new ResponseStatusException(BAD_REQUEST);
-        if(!db.queryForObject("SELECT EXISTS(SELECT FROM app_role WHERE code=?)",Boolean.class,form.role()))throw new ResponseStatusException(BAD_REQUEST);
-        int added=db.update("INSERT INTO app_user(username,password_hash,display_name,enabled) VALUES (?,?,?,?) ON CONFLICT DO NOTHING",form.username(),encoder.encode(form.password()),form.displayName(),form.enabled()==null||form.enabled());
-        if(added!=1)throw new ResponseStatusException(CONFLICT);
-        db.update("INSERT INTO user_role VALUES (?,?)",form.username(),form.role());
-        if(form.teamId()!=null)db.update("INSERT INTO user_team VALUES (?,?)",form.username(),form.teamId());else db.update("INSERT INTO user_factory VALUES (?,?)",form.username(),form.factoryId());
-        db.update("INSERT INTO audit_event(actor,event_type,target,detail) VALUES (?,?,?,?)",actor.getName(),"CREATE_USER",form.username(),form.role());
-        return db.queryForMap("SELECT username,display_name,enabled FROM app_user WHERE username=?",form.username());
+    record Grant(String role,Long teamId,Long factoryId) {}
+    private final JdbcTemplate db; private final OrganizationScope scope; private final PasswordEncoder encoder;
+    OrganizationController(JdbcTemplate db,OrganizationScope scope,PasswordEncoder encoder){this.db=db;this.scope=scope;this.encoder=encoder;}
+    // Include a target only if its whole effective scope is contained in the administrator's scope.
+    private static final String USERS="""
+        SELECT u.username,u.display_name,u.enabled,
+        (SELECT string_agg(role_code,', ' ORDER BY role_code) FROM user_role WHERE username=u.username) AS roles,
+        (SELECT string_agg(t.name,', ' ORDER BY t.id) FROM user_authorized_team v JOIN team t ON t.id=v.team_id WHERE v.username=u.username) AS teams
+        FROM app_user u WHERE EXISTS(SELECT FROM user_authorized_team v WHERE v.username=u.username)
+        AND NOT EXISTS(SELECT team_id FROM user_authorized_team WHERE username=u.username EXCEPT SELECT team_id FROM user_authorized_team WHERE username=?)
+        """;
+    @GetMapping("/teams") List<Map<String,Object>> teams(Principal actor){scope.role(actor.getName(),"ADMIN");return scope.teams(actor.getName());}
+    @GetMapping("/users") List<Map<String,Object>> users(Principal actor){scope.role(actor.getName(),"ADMIN");return db.queryForList(USERS+" ORDER BY u.username",actor.getName());}
+    private void audit(String actor,String action,String target,String detail){db.update("INSERT INTO audit_event(actor,event_type,target,detail) VALUES (?,?,?,?)",actor,action,target,detail);}
+    private void grant(String actor,String target,Grant g){
+        if((g.teamId()==null)==(g.factoryId()==null)||!Boolean.TRUE.equals(db.queryForObject("SELECT EXISTS(SELECT FROM app_role WHERE code=?)",Boolean.class,g.role())))throw new ResponseStatusException(BAD_REQUEST);
+        if(g.teamId()!=null){scope.team(actor,g.teamId());db.update("INSERT INTO user_team VALUES (?,?) ON CONFLICT DO NOTHING",target,g.teamId());}
+        else{scope.factory(actor,g.factoryId());db.update("INSERT INTO user_factory VALUES (?,?) ON CONFLICT DO NOTHING",target,g.factoryId());}
+        db.update("INSERT INTO user_role VALUES (?,?) ON CONFLICT DO NOTHING",target,g.role());
+        audit(actor,"GRANT",target,g.toString());
     }
+    private void editable(String actor,String target){
+        scope.role(actor,"ADMIN");if(actor.equals(target))throw new ResponseStatusException(FORBIDDEN);
+        if(db.queryForList(USERS+" AND u.username=?",actor,target).isEmpty())throw new ResponseStatusException(NOT_FOUND);
+        // A team administrator must never mutate another administrator's account.
+        if(db.queryForObject("SELECT EXISTS(SELECT FROM user_role WHERE username=? AND role_code='ADMIN')",Boolean.class,target))throw new ResponseStatusException(FORBIDDEN);
+    }
+    @PostMapping("/users") @Transactional Map<String,Object> create(Principal actor,@RequestBody User u){
+        scope.role(actor.getName(),"ADMIN");
+        if(u.username()==null||!u.username().matches("[a-z][a-z0-9._-]{2,31}")||u.password()==null||u.password().length()<8||u.password().getBytes(java.nio.charset.StandardCharsets.UTF_8).length>72||u.displayName()==null||u.displayName().isBlank())throw new ResponseStatusException(BAD_REQUEST);
+        if(db.update("INSERT INTO app_user(username,password_hash,display_name,enabled) VALUES (?,?,?,?) ON CONFLICT DO NOTHING",u.username(),encoder.encode(u.password()),u.displayName(),!Boolean.FALSE.equals(u.enabled()))!=1)throw new ResponseStatusException(CONFLICT);
+        grant(actor.getName(),u.username(),new Grant(u.role(),u.teamId(),u.factoryId()));
+        return Map.of("username",u.username());
+    }
+    @PostMapping("/users/{username}/grants") @Transactional Map<String,Object> addGrant(Principal actor,@PathVariable String username,@RequestBody Grant g){editable(actor.getName(),username);grant(actor.getName(),username,g);return Map.of("username",username);}
     @PostMapping("/users/{username}/enabled") @Transactional Map<String,Object> enabled(Principal actor,@PathVariable String username,@RequestParam boolean value){
-        scope.role(actor.getName(),"ADMIN");if(actor.getName().equals(username))throw new ResponseStatusException(BAD_REQUEST);
-        if(db.update("UPDATE app_user SET enabled=? WHERE username=?",value,username)!=1)throw new ResponseStatusException(NOT_FOUND);
-        db.update("INSERT INTO audit_event(actor,event_type,target,detail) VALUES (?,?,?,?)",actor.getName(),"SET_USER_ENABLED",username,String.valueOf(value));
-        return db.queryForMap("SELECT username,display_name,enabled FROM app_user WHERE username=?",username);
+        editable(actor.getName(),username);db.update("UPDATE app_user SET enabled=? WHERE username=?",value,username);audit(actor.getName(),"SET_ENABLED",username,String.valueOf(value));return Map.of("enabled",value);
     }
 }
