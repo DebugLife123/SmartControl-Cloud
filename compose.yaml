@@ -14,6 +14,20 @@ services:
       interval: 3s
       timeout: 3s
       retries: 20
+  report-login:
+    image: pgvector/pgvector:pg16
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment:
+      PGHOST: postgres
+      PGUSER: smartcontrol
+      PGDATABASE: smartcontrol
+      PGPASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+    volumes: ["report-credentials:/credentials", "./infra/report/provision.sh:/bootstrap.sh:ro"]
+    entrypoint: ["sh", "/bootstrap.sh"]
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--maxmemory", "32mb", "--maxmemory-policy", "allkeys-lru"]
   mqtt:
     image: eclipse-mosquitto:2
     ports:
@@ -48,6 +62,9 @@ services:
   api:
     build: ./backend
     environment:
+      REPORT_PASSWORD_FILE: /credentials/report-password
+      SPRING_DATA_REDIS_HOST: redis
+      INSIGHTS_CACHE_ENABLED: ${INSIGHTS_CACHE_ENABLED:-true}
       DISPATCH_NAMESERVER: namesrv:9876
       SERVER_ADDRESS: 0.0.0.0
       SERVER_PORT: 8080
@@ -60,9 +77,11 @@ services:
       AI_BASE_URL: ${AI_BASE_URL:-}
       AI_MODEL: ${AI_MODEL:-}
       AI_API_KEY: ${AI_API_KEY:-}
+    volumes: ["report-credentials:/credentials:ro"]
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
+      report-login: { condition: service_completed_successfully }
       broker: { condition: service_started }
       postgres: { condition: service_healthy }
       mqtt: { condition: service_healthy }
@@ -83,6 +102,7 @@ services:
       timeout: 3s
       retries: 10
 volumes:
+  report-credentials:
   rocket-store:
   mqtt-data:
   vector-db:
