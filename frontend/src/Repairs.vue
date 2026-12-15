@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import RepairAdvice from "./RepairAdvice.vue";
 import { api, session } from "./session.js";
 import { feedback } from "./production.js";
 import { alarmCode, ticketCode, time, ticketStates } from "./maintenance.js";
@@ -106,8 +107,7 @@ async function act(row, action) {
         :class="{ primary: filter === key }"
         @click="filter = key"
       >
-        {{ text }}</button
-      ><button @click="load">刷新</button>
+        {{ text }}</button><button @click="load">刷新</button>
     </div>
     <section class="panel scroll">
       <table>
@@ -222,6 +222,7 @@ async function act(row, action) {
         </div>
       </section>
     </div>
+    <RepairAdvice :key="detail.ticket_id" :ticket="detail.ticket_id" />
     <section class="panel block scroll">
       <h2>处理历史</h2>
       <table>
