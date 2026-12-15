@@ -1,0 +1,391 @@
+:root {
+  font-family: "Source Sans 3", "Microsoft YaHei UI", "PingFang SC", sans-serif;
+  color: #162943;
+  background: #f4f7fb;
+  font-synthesis: none;
+  --el-color-primary: #1958ec;
+  --el-border-radius-base: 6px;
+  --el-text-color-regular: #233853;
+  --el-border-color: #bdcbdc;
+  --el-fill-color-blank: white;
+  --el-font-size-base: 15px;
+  --blue: #1759ed;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+button,
+select,
+input {
+  font: inherit;
+}
+button {
+  cursor: pointer;
+}
+a,
+.link {
+  color: var(--blue);
+  text-decoration: none;
+}
+.link {
+  border: 0;
+  background: none;
+  padding: 6px;
+}
+a:hover,
+.link:hover {
+  text-decoration: underline;
+}
+button:focus-visible,
+a:focus-visible,
+select:focus-visible {
+  outline: 3px solid #7facff;
+  outline-offset: 3px;
+}
+h1,
+h2,
+h3,
+p,
+figure {
+  margin: 0;
+}
+h1 {
+  font-size: clamp(1.9rem, 3vw, 3rem);
+  line-height: 1.25;
+  letter-spacing: -0.04em;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: white;
+}
+.brand svg {
+  width: 46px;
+}
+.brand strong,
+.brand small {
+  display: block;
+}
+.brand strong {
+  font-size: 25px;
+  letter-spacing: 0.07em;
+}
+.brand small {
+  font-size: 12px;
+  margin-top: 1px;
+}
+.login {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: 54% 46%;
+  background: #fafbfd;
+}
+.poster {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: linear-gradient(146deg, #031f49, #063a83 74%, #0c52af);
+  color: white;
+  padding: clamp(28px, 4vw, 76px);
+  overflow: hidden;
+}
+.poster .brand svg {
+  width: 66px;
+}
+.poster .brand strong {
+  font-size: 34px;
+}
+.poster .brand small {
+  font-size: 16px;
+}
+.poster img {
+  display: block;
+  width: calc(100% + 8vw);
+  margin: 1rem -4vw;
+  max-height: 58vh;
+  object-fit: contain;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    #000 9%,
+    #000 90%,
+    transparent
+  );
+}
+.caption i {
+  display: block;
+  width: 52px;
+  height: 4px;
+  background: #438fff;
+  margin-bottom: 15px;
+}
+.caption h2 {
+  font-size: clamp(1.3rem, 2.3vw, 2.8rem);
+}
+.login-area {
+  display: grid;
+  align-items: center;
+  padding: clamp(32px, 6vw, 110px);
+}
+.login-area form {
+  width: min(100%, 470px);
+  margin: auto;
+}
+.login-area h1 {
+  margin-bottom: 32px;
+}
+.login-area label {
+  display: block;
+  margin: 24px 0 10px;
+  font-weight: 650;
+}
+.el-input__wrapper {
+  min-height: 42px;
+}
+.login-area .el-input__wrapper {
+  min-height: 49px;
+}
+.login-area .el-button {
+  width: 100%;
+  height: 48px;
+  margin-top: 32px;
+}
+.error {
+  color: #a42f37;
+  margin-top: 16px;
+}
+.workspace {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: clamp(190px, 17vw, 255px) minmax(0, 1fr);
+}
+.rail {
+  background: #122741;
+  color: white;
+}
+.rail .brand {
+  padding: 24px 20px;
+}
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: white;
+  background: var(--blue);
+  margin-top: 15px;
+  padding: 17px 23px;
+  font-weight: 650;
+}
+.desk header {
+  min-height: 70px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  background: white;
+  border-bottom: 1px solid #d8e0ea;
+  padding: 12px clamp(18px, 3vw, 48px);
+}
+.desk header .link {
+  margin-left: 12px;
+}
+.content {
+  padding: clamp(20px, 3vw, 48px);
+}
+.content > a:first-child {
+  display: inline-block;
+  margin-bottom: 24px;
+}
+.scope,
+.state p {
+  color: #51647c;
+  margin: 9px 0 24px;
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 30px 0 24px;
+}
+.filters .el-input {
+  width: min(210px, 100%);
+}
+.filters .el-button,
+.filters select {
+  height: 42px;
+}
+.filters select {
+  border: 1px solid #c3cfdf;
+  background: white;
+  border-radius: 6px;
+  padding: 0 10px;
+  color: inherit;
+}
+.panel {
+  background: white;
+  border: 1px solid #d9e1eb;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.register {
+  min-height: 300px;
+  display: flex;
+  flex-direction: column;
+  overflow-x: auto;
+}
+table {
+  border-collapse: collapse;
+  text-align: left;
+  width: 100%;
+  white-space: nowrap;
+}
+th,
+td {
+  padding: 18px;
+  border-bottom: 1px solid #dfe6ef;
+}
+th {
+  background: #f8fafd;
+  font-size: 14px;
+  color: #495d75;
+}
+.mono {
+  font:
+    600 1.1rem "IBM Plex Mono",
+    Consolas,
+    monospace;
+}
+footer {
+  padding: 16px 18px;
+  margin-top: auto;
+  border-top: 1px solid #dfe6ef;
+  color: #4e637c;
+}
+.profile {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  padding: clamp(18px, 3vw, 48px);
+  gap: 20px;
+}
+.profile h2 {
+  border-left: 5px solid var(--blue);
+  padding-left: 13px;
+  font-size: 21px;
+}
+.profile dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 22px;
+  margin: 28px 0 0;
+}
+.profile dd {
+  margin: 0;
+}
+.profile dt,
+figcaption {
+  color: #5d718a;
+}
+.profile figure {
+  text-align: center;
+  border-left: 1px solid #e2e8ef;
+}
+.profile img {
+  width: min(90%, 330px);
+  height: auto;
+}
+.profile figcaption {
+  font-size: 12px;
+}
+.state {
+  text-align: center;
+  padding: 40px;
+}
+.state p {
+  margin: 10px 0;
+}
+.desk {
+  min-width: 0;
+}
+@media (max-width: 760px) {
+  .login {
+    display: flex;
+    flex-direction: column;
+  }
+  .poster {
+    min-height: 185px;
+    padding: 24px;
+  }
+  .poster img {
+    position: absolute;
+    width: 48%;
+    max-height: 185px;
+    right: 0;
+    bottom: 0;
+    opacity: 0.5;
+    margin: 0;
+  }
+  .poster .brand,
+  .caption {
+    position: relative;
+    z-index: 1;
+  }
+  .caption i {
+    margin: 12px 0;
+  }
+  .login-area {
+    padding: 32px 24px;
+  }
+  .workspace {
+    display: block;
+  }
+  .rail {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .rail .brand {
+    padding: 9px 16px;
+  }
+  .rail .brand svg {
+    width: 32px;
+  }
+  .rail .brand strong {
+    font-size: 19px;
+  }
+  .nav {
+    margin: 0;
+    padding: 10px 16px;
+  }
+  .desk header {
+    font-size: 13px;
+    min-height: 48px;
+  }
+  .profile {
+    grid-template-columns: 1fr;
+  }
+  .profile figure {
+    border: 0;
+  }
+  .filters {
+    gap: 8px;
+  }
+  .filters .el-input {
+    width: 145px;
+  }
+  th,
+  td {
+    padding: 12px;
+  }
+  .content {
+    padding: 18px;
+  }
+  .desk header .link {
+    margin-left: 0;
+  }
+}
