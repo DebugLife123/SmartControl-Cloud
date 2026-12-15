@@ -82,7 +82,7 @@ watch(() => route.params.id, load, { immediate: true });
               {{ r.recovered_at ? "已恢复" : "活动中" }}
             </td>
             <td>
-              <RouterLink :to="'/repairs/' + r.ticket_id">{{
+              <span v-if="!r.ticket_id">待派单</span><RouterLink v-else :to="'/repairs/' + r.ticket_id">{{
                 ticketCode(r.ticket_id)
               }}</RouterLink>
             </td>
@@ -105,7 +105,7 @@ watch(() => route.params.id, load, { immediate: true });
       </article>
       <article>模拟阈值<strong>70°C</strong></article>
       <article>
-        关联维修单<RouterLink :to="'/repairs/' + detail.ticket_id">{{
+        关联维修单<span v-if="!detail.ticket_id">待派单</span><RouterLink v-else :to="'/repairs/' + detail.ticket_id">{{
           ticketCode(detail.ticket_id)
         }}</RouterLink>
       </article>

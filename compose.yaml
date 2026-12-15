@@ -30,11 +30,18 @@ services:
     image: apache/rocketmq:5.3.2
     command: sh mqnamesrv
     environment: { JAVA_OPT_EXT: "-Xms128m -Xmx128m -Xmn64m" }
+  broker-store-init:
+    image: apache/rocketmq:5.3.2
+    user: "0:0"
+    entrypoint: ["chown", "3000:3000", "/home/rocketmq/store"]
+    volumes: ["rocket-store:/home/rocketmq/store"]
   broker:
     image: apache/rocketmq:5.3.2
     command: sh mqbroker -n namesrv:9876 -c /etc/rocketmq/broker.conf
     environment: { JAVA_OPT_EXT: "-Xms256m -Xmx256m -Xmn128m" }
-    depends_on: [namesrv]
+    depends_on:
+      namesrv: { condition: service_started }
+      broker-store-init: { condition: service_completed_successfully }
     volumes:
       - ./infra/broker.conf:/etc/rocketmq/broker.conf:ro
       - rocket-store:/home/rocketmq/store
