@@ -15,19 +15,20 @@ const boards = ref([]),
   defect = ref("F01"),
   message = ref(""),
   busy = ref(false);
+const defects=ref([]),operations=ref([]),operation=ref(null);
 const allowed = session.user.roles.includes("质检员"),
   send = command();
 const available = computed(() =>
-  devices.value.filter((d) => d.workshopId === info.value?.workshop_id),
+  devices.value.filter((d) => d.teamId === info.value?.team_id),
 );
 const previous = computed(() =>
   info.value?.history.find((h) => h.id === prior.value),
 );
 async function init() {
   try {
-    [orders.value, devices.value] = await Promise.all([
+    [orders.value, devices.value, defects.value] = await Promise.all([
       api("/orders"),
-      api("/devices"),
+      api("/devices"), api("/defects"),
     ]);
     orders.value = orders.value.filter((o) => o.state === "RUNNING");
     order.value = orders.value[0]?.code || "";
@@ -41,8 +42,9 @@ watch(order, async (code) => {
   if (!code) return;
   try {
     const o = orders.value.find((x) => x.code === code);
-    const batch = await api("/batches/" + o.batch);
+    const [batch,ops] = await Promise.all([api("/batches/" + o.batch),api("/orders/"+code+"/operations")]);
     if (order.value === code) {
+      operations.value=ops; operation.value=ops.find(x=>x.state==="RUNNING")?.id ?? ops[0]?.id ?? null;
       boards.value = batch.boards;
       sn.value = boards.value[0]?.sn || "";
     }
@@ -81,7 +83,7 @@ async function submit() {
   try {
     const row = await send("/inspections", {
       sn: sn.value,
-      deviceId: device.value,
+      deviceId: device.value, operationId:operation.value,
       passed: passed.value,
       defect: passed.value ? null : defect.value,
       priorId: mode.value === "repeat" ? prior.value : null,
@@ -112,6 +114,7 @@ async function submit() {
             <option v-for="b in boards" :value="b.sn">{{ b.sn }}</option>
           </select></label
         >
+        <label>归属工序<select v-model="operation"><option :value="null">未分配</option><option v-for="o in operations" :key="o.id" :value="o.id">{{o.name}}</option></select></label>
         <fieldset>
           <legend>检测类型</legend>
           <label
@@ -155,7 +158,7 @@ async function submit() {
           >
         </fieldset>
         <label v-if="!passed"
-          >缺陷码<input required v-model.trim="defect" /></label
+          >缺陷码<select required v-model="defect"><option v-for="d in defects" :key="d.code" :value="d.code">{{d.code}} · {{d.name}} / {{d.severity}} / {{d.disposition}}</option></select></label
         ><button class="primary" :disabled="busy || !info">
           {{ mode === "initial" ? "提交初检" : "提交复检" }}
         </button>

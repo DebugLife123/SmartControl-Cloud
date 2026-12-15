@@ -39,4 +39,5 @@ jobs:
           name: verification
           path: |
             backend/target/surefire-reports/TEST-*.xml
+            backend/target/site/jacoco/
             frontend/dist

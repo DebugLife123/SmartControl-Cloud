@@ -6,6 +6,6 @@ RUN mvn -B -ntp -Dmaven.test.skip=true package
 
 FROM eclipse-temurin:17-jre-alpine AS runtime
 WORKDIR /app
-COPY --from=build /src/target/smartcontrol-backend-*.jar /app/service.jar
+COPY --from=build /src/target/smartcontrol-service.jar /app/service.jar
 USER 10001
 ENTRYPOINT ["java","-jar","/app/service.jar"]

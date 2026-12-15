@@ -12,13 +12,15 @@ import static org.springframework.http.HttpStatus.*;
 @RestController
 @RequestMapping("/api")
 class QualityController {
-    record Inspection(String sn, long deviceId, Boolean passed, String defect, Long priorId) {}
+    record Inspection(String sn, long deviceId, Boolean passed, String defect, Long priorId, Long operationId) {}
     private final JdbcTemplate db;
     private final WorkshopScope scope;
     private final CommandReceipts receipts;
-    QualityController(JdbcTemplate db, WorkshopScope scope, CommandReceipts receipts) {
-        this.db=db; this.scope=scope; this.receipts=receipts;
+    QualityController(JdbcTemplate db, WorkshopScope scope, CommandReceipts receipts, DefectDictionary dictionary) {
+        this.dictionary=dictionary; this.db=db; this.scope=scope; this.receipts=receipts;
     }
+    @GetMapping("/defects") List<DefectEntry> defects(){return dictionary.enabled();}
+    private final DefectDictionary dictionary;
     private Map<String,Object> board(String actor,String sn) {
         return WorkshopScope.one(db.queryForList(WorkshopScope.ORDERS + " AND o.code=(SELECT order_code FROM board WHERE sn=?)",actor,sn));
     }
@@ -51,10 +53,14 @@ class QualityController {
             if((count==0)!=(form.priorId()==null)) throw new ResponseStatusException(CONFLICT);
             if(form.priorId()!=null && !db.queryForObject("SELECT EXISTS(SELECT FROM inspection WHERE sn=? AND id=?)",Boolean.class,form.sn(),form.priorId()))
                 throw new ResponseStatusException(CONFLICT);
+            String defect=form.passed()?null:form.defect().strip();
+            if(defect!=null && !dictionary.allowed(defect)) throw new ResponseStatusException(BAD_REQUEST,"未知或停用的缺陷码");
+            Long operation=form.operationId();
+            if(operation!=null && !db.queryForObject("SELECT EXISTS(SELECT FROM order_operation WHERE order_code=? AND id=?)",Boolean.class,order.get("code"),operation)) throw new ResponseStatusException(NOT_FOUND);
             return db.queryForMap("""
-                INSERT INTO inspection(sn,seq,device_id,inspector,passed,defect,prior_id) VALUES (?,?,?,?,?,?,?)
+                INSERT INTO inspection(sn,seq,device_id,inspector,passed,defect,prior_id,defect_code,operation_id) VALUES (?,?,?,?,?,?,?,?,?)
                 RETURNING id,sn,seq,passed
-                """,form.sn(),count+1,form.deviceId(),actor,form.passed(),form.passed()?null:form.defect().strip(),form.priorId());
+                """,form.sn(),count+1,form.deviceId(),actor,form.passed(),defect,form.priorId(),defect,operation);
         });
     }
     @GetMapping("/batches/{batch}") @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
