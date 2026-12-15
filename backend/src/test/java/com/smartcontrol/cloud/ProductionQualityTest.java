@@ -26,6 +26,7 @@ class ProductionQualityTest {
     @Autowired MockMvc mvc;
     @Autowired Tokens tokens;
     @Autowired ObjectMapper json;
+    @Autowired org.springframework.jdbc.core.JdbcTemplate db;
     String key(){return UUID.randomUUID().toString();}
     MvcResult write(String actor,String url,String key,Object body) throws Exception {
         return mvc.perform(post("/api"+url).header("Authorization","Bearer "+tokens.issue(actor))
@@ -64,10 +65,15 @@ class ProductionQualityTest {
         assertEquals(409,status(move(code,key(),2,"DONE")));
         for(var op:ops){
             var url="/orders/"+code+"/operations/"+op.get("id").asLong()+"/actions";
+            long opId=op.get("id").asLong();
             String worker=op.get("seq").asInt()==1?"operator.a":"quality.a";
             String replay=key(); var start=Map.of("action","START","version",0);
             assertEquals(ok(write(worker,url,replay,start)),ok(write(worker,url,replay,start)));
             ok(write(worker,url,key(),Map.of("action","COMPLETE","version",1)));
+            String sn=code+"-0001";var in=new HashMap<String,Object>(Map.of("sn",sn,"deviceId",1,"passed",true,"operationId",op.get("id").asLong()));
+            if(op.get("seq").asInt()==1)ok(write("quality.a","/inspections",key(),in));else{
+                var prior=db.queryForObject("SELECT id FROM inspection WHERE sn=? ORDER BY seq DESC LIMIT 1",Long.class,sn);in.put("priorId",prior);ok(write("quality.a","/inspections",key(),in));
+            }
             ok(write("quality.a",url,key(),Map.of("action","PASS","version",2)));
         }
         var barrier=new CyclicBarrier(2);var pool=Executors.newFixedThreadPool(2);
@@ -79,6 +85,18 @@ class ProductionQualityTest {
             var order=ok(read("planner.a","/orders/"+code));assertEquals(3,order.get("version").asInt());
             assertEquals(4,order.get("history").size());assertEquals("DONE",order.at("/history/3/state").asText());
         } finally {pool.shutdownNow();}
+    }
+    @Test void defectParetoSeparatesFirstFailureFromFinalAndScopesOperations() throws Exception {
+        String code=key();ok(write("planner.a","/orders",key(),Map.of("code",code,"batch",code,"workshopId",1,"quantity",2)));
+        ok(move(code,key(),0,"RELEASED"));ok(move(code,key(),1,"RUNNING"));var ops=ok(read("planner.a","/orders/"+code+"/operations"));
+        for(int n=1;n<=2;n++){
+            String sn=code+"-000"+n; long op=ops.get(n-1).get("id").asLong();
+            var first=ok(write("quality.a","/inspections",key(),Map.of("sn",sn,"passed",false,"defect","F0"+n,"deviceId",1,"operationId",op)));
+            if(n==1)ok(write("quality.a","/inspections",key(),Map.of("sn",sn,"passed",true,"priorId",first.get("id").asLong(),"deviceId",1,"operationId",op)));
+        }
+        String path="/insights?batch="+code;var result=ok(read("supervisor.a",path));var row=result.at("/quality/0");
+        assertEquals(0,row.get("first_rate").asInt());assertEquals(50,row.get("final_rate").asInt());assertEquals(1,row.get("defective").asInt());assertEquals(2,result.get("defects").size());
+        assertEquals(1,ok(read("quality.a",path+"&operation=FUNCTION_TEST")).get("defects").size());assertTrue(ok(read("quality.b",path)).get("quality").isEmpty());
     }
     @Test void identicalRequestReplaysEvenAfterAnotherTransition() throws Exception {
         String code=draft(),id=key();var first=ok(move(code,id,0,"RELEASED"));ok(move(code,key(),1,"RUNNING"));

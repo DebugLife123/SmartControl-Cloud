@@ -64,6 +64,8 @@ class MaintenanceTest {
             assertTrue(dispatch.publishOne(id->{throw new java.io.IOException("unavailable");}));
         }
         assertEquals("DEAD",db.queryForObject("SELECT status FROM outbox_event WHERE event_id=?",String.class,event));
+        assertEquals(8,db.queryForObject("SELECT attempts FROM outbox_event WHERE event_id=?",Integer.class,event));
+        assertEquals(8,db.queryForObject("SELECT failures FROM outbox_event WHERE event_id=?",Integer.class,event));
         assertEquals(0,count("SELECT count(*) FROM repair_ticket t JOIN device_alarm a ON a.id=t.alarm_id WHERE device_id=?"));
         try {
             mvc.perform(post("/api/admin/outbox/"+event+"/replay").header("Authorization","Bearer "+tokens.issue("operator.a"))).andExpect(status().isForbidden());

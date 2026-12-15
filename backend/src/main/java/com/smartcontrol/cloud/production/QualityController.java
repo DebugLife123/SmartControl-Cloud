@@ -56,7 +56,11 @@ class QualityController {
             String defect=form.passed()?null:form.defect().strip();
             if(defect!=null && !dictionary.allowed(defect)) throw new ResponseStatusException(BAD_REQUEST,"未知或停用的缺陷码");
             Long operation=form.operationId();
-            if(operation!=null && !db.queryForObject("SELECT EXISTS(SELECT FROM order_operation WHERE order_code=? AND id=?)",Boolean.class,order.get("code"),operation)) throw new ResponseStatusException(NOT_FOUND);
+            if(operation!=null){
+                var stage=db.queryForList("SELECT state FROM order_operation WHERE order_code=? AND id=?",order.get("code"),operation);
+                if(stage.isEmpty())throw new ResponseStatusException(NOT_FOUND);
+                if(!"WAITING_INSPECTION".equals(stage.get(0).get("state")))throw new ResponseStatusException(CONFLICT,"工序尚未进入待检");
+            }
             return db.queryForMap("""
                 INSERT INTO inspection(sn,seq,device_id,inspector,passed,defect,prior_id,defect_code,operation_id) VALUES (?,?,?,?,?,?,?,?,?)
                 RETURNING id,sn,seq,passed

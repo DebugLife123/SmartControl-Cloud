@@ -23,7 +23,10 @@ class InsightsController {
         scope.role(actor.getName(),"SUPERVISOR");scope.team(actor.getName(),team);daily.generate(team,day);return daily(actor,day);
     }
     @GetMapping("/export") ResponseEntity<byte[]> export(Principal actor,@ModelAttribute InsightQuery.Filter filter){
-        String user=actor.getName();var result=reports.load(user,filter);var bytes=new ByteArrayOutputStream();
+        String user=actor.getName();InsightQuery.Result result;
+        try{result=reports.load(user,filter);}catch(org.springframework.web.server.ResponseStatusException rejected){
+            db.update("INSERT INTO audit_event(actor,event_type,target,detail) VALUES (?,'EXPORT_DENIED',?,?)",user,filter.toString(),Integer.toString(rejected.getStatusCode().value()));throw rejected;
+        }var bytes=new ByteArrayOutputStream();
         try(var writer=EasyExcel.write(bytes).build()){
             sheet(writer,0,"批次质量",result.quality(),"day,batch,inspected,first_passed,first_rate,final_passed,final_rate,defective,defect_rate,reworked","业务日,批次,已检,初检合格,首次合格率%,最终合格,最终合格率%,最终不良,不良率%,复检板数");
             sheet(writer,1,"缺陷分布",result.defects(),"code,occurrences","缺陷码,发生次数");

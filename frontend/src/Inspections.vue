@@ -44,7 +44,7 @@ watch(order, async (code) => {
     const o = orders.value.find((x) => x.code === code);
     const [batch,ops] = await Promise.all([api("/batches/" + o.batch),api("/orders/"+code+"/operations")]);
     if (order.value === code) {
-      operations.value=ops; operation.value=ops.find(x=>x.state==="RUNNING")?.id ?? ops[0]?.id ?? null;
+      operations.value=ops; operation.value=ops.find(x=>x.state==="WAITING_INSPECTION")?.id ?? null;
       boards.value = batch.boards;
       sn.value = boards.value[0]?.sn || "";
     }
@@ -114,7 +114,7 @@ async function submit() {
             <option v-for="b in boards" :value="b.sn">{{ b.sn }}</option>
           </select></label
         >
-        <label>归属工序<select v-model="operation"><option :value="null">未分配</option><option v-for="o in operations" :key="o.id" :value="o.id">{{o.name}}</option></select></label>
+        <label>归属工序<select v-model="operation"><option :value="null">未分配</option><option v-for="o in operations.filter(x=>x.state==='WAITING_INSPECTION')" :key="o.id" :value="o.id">{{o.name}}</option></select></label>
         <fieldset>
           <legend>检测类型</legend>
           <label

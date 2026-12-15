@@ -26,6 +26,17 @@ class OperationController {
             scope.role(actor,requiredRole);
             long team=((Number)db.queryForObject("SELECT team_id FROM production_order WHERE code=?",Long.class,code)).longValue();scope.team(actor,team);
             String state=(String)row.get("state");int version=((Number)row.get("version")).intValue();if(version!=form.version())throw new ResponseStatusException(CONFLICT);
+            if(action.equals("PASS")||action.equals("FAIL")){
+                var inspection=db.queryForList("""
+                    SELECT b.sn,(SELECT i.passed FROM inspection i WHERE i.sn=b.sn AND i.operation_id=? ORDER BY i.seq DESC LIMIT 1) AS passed
+                    FROM board b WHERE b.order_code=?
+                    """,id,code);
+                if(inspection.size()!=db.queryForObject("SELECT quantity FROM production_order WHERE code=?",Integer.class,code)
+                        || inspection.stream().anyMatch(x->x.get("passed")==null))throw new ResponseStatusException(CONFLICT,"尚有单板未完成当前工序检测");
+                boolean failed=inspection.stream().anyMatch(x->Boolean.FALSE.equals(x.get("passed")));
+                if(action.equals("PASS")&&failed)throw new ResponseStatusException(CONFLICT,"存在未复检合格的单板");
+                if(action.equals("FAIL")&&!failed)throw new ResponseStatusException(CONFLICT,"无不合格检测记录");
+            }
             String target=switch(action){
                 case "START"->{if(!"WAITING".equals(state)||db.queryForObject("SELECT EXISTS(SELECT FROM order_operation WHERE order_code=? AND seq<? AND state<>'COMPLETED')",Boolean.class,code,row.get("seq")))throw new ResponseStatusException(CONFLICT);yield "RUNNING";}
                 case "COMPLETE"->{if(!"RUNNING".equals(state))throw new ResponseStatusException(CONFLICT);yield "WAITING_INSPECTION";}

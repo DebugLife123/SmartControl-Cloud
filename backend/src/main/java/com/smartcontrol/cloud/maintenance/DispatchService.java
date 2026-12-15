@@ -23,13 +23,13 @@ public class DispatchService {
         try {
             publisher.send(id);
             db.update("""
-                UPDATE outbox_event SET status=CASE WHEN attempts>=7 THEN 'DEAD' ELSE 'PUBLISHED' END,
+                UPDATE outbox_event SET status='PUBLISHED',
                 attempts=attempts+1, published_at=now(),next_attempt_at=now()+interval '60 seconds',last_error=null WHERE event_id=?
                 """,id);
         } catch (Exception failure) {
             db.update("""
-                UPDATE outbox_event SET status=CASE WHEN attempts>=7 THEN 'DEAD' ELSE 'PENDING' END,
-                attempts=attempts+1,next_attempt_at=now()+ interval '1 second' * power(2,least(attempts,6)),last_error=? WHERE event_id=?
+                UPDATE outbox_event SET status=CASE WHEN failures>=7 THEN 'DEAD' ELSE 'PENDING' END,
+                attempts=attempts+1,failures=failures+1,next_attempt_at=now()+ interval '1 second' * power(2,least(attempts,6)),last_error=? WHERE event_id=?
                 """, failure.getClass().getSimpleName(),id);
         }
         return true;

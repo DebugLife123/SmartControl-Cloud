@@ -1,3 +1,4 @@
+ALTER TABLE outbox_event ADD COLUMN failures integer NOT NULL DEFAULT 0 CHECK(failures>=0);
 -- An inspection without an operation (legacy) stays unattributed. ALL spans the whole SN.
 CREATE VIEW quality_events AS
 SELECT o.team_id,o.workshop_id,o.batch,i.sn,i.seq,i.passed,i.defect_code,i.recorded_at,
