@@ -19,7 +19,7 @@ class OperationController {
         String actor=principal.getName();if(form.action()==null||form.version()==null)throw new ResponseStatusException(BAD_REQUEST);
         scope.order(actor,code);
         return receipts.once(actor,"operation:"+id,key,form,()->{
-            var row=WorkshopScope.one(db.queryForList("SELECT op.*,o.state AS order_state FROM order_operation op JOIN production_order o ON o.code=op.order_code WHERE op.id=? AND op.order_code=? FOR UPDATE OF op",id,code));
+            var row=WorkshopScope.one(db.queryForList("SELECT op.*,o.state AS order_state FROM order_operation op JOIN production_order o ON o.code=op.order_code WHERE op.id=? AND op.order_code=? FOR UPDATE",id,code));
             if(!"RUNNING".equals(row.get("order_state")))throw new ResponseStatusException(CONFLICT);
             String opRole=(String)row.get("role_code"),action=form.action();
             String requiredRole=switch(action){case "PASS","FAIL"->"QUALITY";case "START","COMPLETE","PAUSE","RESUME","REWORK_START"->opRole;default->throw new ResponseStatusException(BAD_REQUEST);};
@@ -38,7 +38,7 @@ class OperationController {
                 if(action.equals("FAIL")&&!failed)throw new ResponseStatusException(CONFLICT,"无不合格检测记录");
             }
             String target=switch(action){
-                case "START"->{if(!"WAITING".equals(state)||db.queryForObject("SELECT EXISTS(SELECT FROM order_operation WHERE order_code=? AND seq<? AND state<>'COMPLETED')",Boolean.class,code,row.get("seq")))throw new ResponseStatusException(CONFLICT);yield "RUNNING";}
+                case "START"->{if(!"WAITING".equals(state)||db.queryForObject("SELECT EXISTS(SELECT 1 FROM order_operation WHERE order_code=? AND seq<? AND state<>'COMPLETED')",Boolean.class,code,row.get("seq")))throw new ResponseStatusException(CONFLICT);yield "RUNNING";}
                 case "COMPLETE"->{if(!"RUNNING".equals(state))throw new ResponseStatusException(CONFLICT);yield "WAITING_INSPECTION";}
                 case "PASS"->{if(!"WAITING_INSPECTION".equals(state))throw new ResponseStatusException(CONFLICT);yield "COMPLETED";}
                 case "FAIL"->{if(!"WAITING_INSPECTION".equals(state))throw new ResponseStatusException(CONFLICT);yield "REWORK";}
@@ -47,7 +47,7 @@ class OperationController {
                 case "RESUME"->{if(!"PAUSED".equals(state))throw new ResponseStatusException(CONFLICT);yield "RUNNING";}
                 default->throw new ResponseStatusException(BAD_REQUEST);
             };
-            String sql="UPDATE order_operation SET state=?,version=version+1"+("RUNNING".equals(target)&&"WAITING".equals(state)?",started_at=clock_timestamp()":"")+("COMPLETED".equals(target)?",completed_at=clock_timestamp()":"")+" WHERE id=? AND version=?";
+            String sql="UPDATE order_operation SET state=?,version=version+1"+("RUNNING".equals(target)&&"WAITING".equals(state)?",started_at=CURRENT_TIMESTAMP(6)":"")+("COMPLETED".equals(target)?",completed_at=CURRENT_TIMESTAMP(6)":"")+" WHERE id=? AND version=?";
             if(db.update(sql,target,id,version)!=1)throw new ResponseStatusException(CONFLICT);
             db.update("INSERT INTO operation_history(order_code,operation_id,version,state,action,actor,note) VALUES (?,?,?,?,?,?,?)",code,id,version+1,target,action,actor,form.note());
             return db.queryForList("SELECT id,seq,code,name,role_code,state,version FROM order_operation WHERE order_code=? ORDER BY seq",code);

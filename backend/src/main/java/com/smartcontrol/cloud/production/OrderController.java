@@ -39,15 +39,15 @@ class OrderController {
         Long team=form.teamId();
         if(team==null) team=db.queryForObject("SELECT t.id FROM team t JOIN user_authorized_team uat ON uat.team_id=t.id WHERE uat.username=? AND t.workshop_id=? ORDER BY t.id LIMIT 1",Long.class,actor,form.workshopId());
         scope.team(actor,team);
-        if(!db.queryForObject("SELECT EXISTS(SELECT FROM team WHERE id=? AND workshop_id=?)",Boolean.class,team,form.workshopId()))throw new ResponseStatusException(BAD_REQUEST);
+        if(!db.queryForObject("SELECT EXISTS(SELECT 1 FROM team WHERE id=? AND workshop_id=?)",Boolean.class,team,form.workshopId()))throw new ResponseStatusException(BAD_REQUEST);
         Long route=form.routeId();
         if(route==null) route=db.queryForObject("SELECT id FROM process_route WHERE workshop_id=? AND active ORDER BY version DESC,id LIMIT 1",Long.class,form.workshopId());
-        if(!db.queryForObject("SELECT EXISTS(SELECT FROM process_route WHERE id=? AND workshop_id=? AND active)",Boolean.class,route,form.workshopId()))throw new ResponseStatusException(BAD_REQUEST);
+        if(!db.queryForObject("SELECT EXISTS(SELECT 1 FROM process_route WHERE id=? AND workshop_id=? AND active)",Boolean.class,route,form.workshopId()))throw new ResponseStatusException(BAD_REQUEST);
         final long assignedTeam=team,assignedRoute=route;
         Draft normalized=new Draft(form.code(),form.batch(),form.workshopId(),form.quantity(),assignedTeam,assignedRoute);
         return receipts.once(actor,"create",key,normalized,()->{
-            if(db.update("INSERT INTO production_order(code,batch,workshop_id,quantity,state,team_id,route_id) VALUES (?,?,?,?,'DRAFT',?,?) ON CONFLICT DO NOTHING",form.code(),form.batch(),form.workshopId(),form.quantity(),assignedTeam,assignedRoute)==0)throw new ResponseStatusException(CONFLICT);
-            db.update("INSERT INTO board SELECT ? || '-' || lpad(n::text,4,'0'), ? FROM generate_series(1,?) n",form.batch(),form.code(),form.quantity());
+            if(com.smartcontrol.cloud.SqlWrites.claim(db,"INSERT INTO production_order(code,batch,workshop_id,quantity,state,team_id,route_id) VALUES (?,?,?,?,'DRAFT',?,?)",form.code(),form.batch(),form.workshopId(),form.quantity(),assignedTeam,assignedRoute)==0)throw new ResponseStatusException(CONFLICT);
+            db.batchUpdate("INSERT INTO board(sn,order_code) VALUES (?,?)",java.util.stream.IntStream.rangeClosed(1,form.quantity()).mapToObj(n->new Object[]{form.batch()+String.format(java.util.Locale.ROOT,"-%04d",n),form.code()}).toList());
             audit(form.code(),0,"DRAFT",actor);return scope.order(actor,form.code());
         });
     }

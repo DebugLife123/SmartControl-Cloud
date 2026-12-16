@@ -1,0 +1,2 @@
+ALTER TABLE device ADD COLUMN model_code varchar(191) NOT NULL DEFAULT 'UNREGISTERED';
+UPDATE device SET model_code = CASE code WHEN 'A01' THEN 'SC-A' WHEN 'B01' THEN 'SC-B' END WHERE code IN ('A01','B01');

@@ -47,11 +47,11 @@ class QualityController {
             String state=db.queryForObject("SELECT state FROM production_order WHERE code=? FOR SHARE",String.class,order.get("code"));
             if(!"RUNNING".equals(state)) throw new ResponseStatusException(CONFLICT);
             db.queryForObject("SELECT sn FROM board WHERE sn=? FOR UPDATE",String.class,form.sn());
-            if(!db.queryForObject("SELECT EXISTS(SELECT FROM device WHERE id=? AND team_id=?)",Boolean.class,form.deviceId(),order.get("team_id")))
+            if(!db.queryForObject("SELECT EXISTS(SELECT 1 FROM device WHERE id=? AND team_id=?)",Boolean.class,form.deviceId(),order.get("team_id")))
                 throw new ResponseStatusException(NOT_FOUND);
             int count=db.queryForObject("SELECT count(*) FROM inspection WHERE sn=?",Integer.class,form.sn());
             if((count==0)!=(form.priorId()==null)) throw new ResponseStatusException(CONFLICT);
-            if(form.priorId()!=null && !db.queryForObject("SELECT EXISTS(SELECT FROM inspection WHERE sn=? AND id=?)",Boolean.class,form.sn(),form.priorId()))
+            if(form.priorId()!=null && !db.queryForObject("SELECT EXISTS(SELECT 1 FROM inspection WHERE sn=? AND id=?)",Boolean.class,form.sn(),form.priorId()))
                 throw new ResponseStatusException(CONFLICT);
             String defect=form.passed()?null:form.defect().strip();
             if(defect!=null && !dictionary.allowed(defect)) throw new ResponseStatusException(BAD_REQUEST,"未知或停用的缺陷码");
@@ -61,10 +61,10 @@ class QualityController {
                 if(stage.isEmpty())throw new ResponseStatusException(NOT_FOUND);
                 if(!"WAITING_INSPECTION".equals(stage.get(0).get("state")))throw new ResponseStatusException(CONFLICT,"工序尚未进入待检");
             }
-            return db.queryForMap("""
+            long inspectionId=com.smartcontrol.cloud.SqlWrites.insert(db,"""
                 INSERT INTO inspection(sn,seq,device_id,inspector,passed,defect,prior_id,defect_code,operation_id) VALUES (?,?,?,?,?,?,?,?,?)
-                RETURNING id,sn,seq,passed
                 """,form.sn(),count+1,form.deviceId(),actor,form.passed(),defect,form.priorId(),defect,operation);
+            return db.queryForMap("SELECT id,sn,seq,passed FROM inspection WHERE id=?",inspectionId);
         });
     }
     @GetMapping("/batches/{batch}") @Transactional(readOnly=true,isolation=Isolation.REPEATABLE_READ)
@@ -77,7 +77,7 @@ class QualityController {
             WHERE b.order_code=? ORDER BY b.sn
             """,order.get("code"));
         order.put("boards",boards);
-        order.putAll(db.queryForMap("SELECT inspected, \"firstPassed\", \"firstPassRate\" FROM batch_first_pass WHERE code=?",order.get("code")));
+        order.putAll(db.queryForMap("SELECT inspected, first_passed AS firstPassed, first_pass_rate AS firstPassRate FROM batch_first_pass WHERE code=?",order.get("code")));
         return order;
     }
 }

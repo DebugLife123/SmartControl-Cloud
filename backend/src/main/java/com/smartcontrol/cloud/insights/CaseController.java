@@ -28,7 +28,7 @@ class CaseController {
     @PostMapping("/{id}") @Transactional Map<String,Boolean> feedback(Principal actor,@PathVariable long ticket,@PathVariable long id,@RequestParam boolean adopted){
         var ctx=context(actor.getName(),ticket);
         if(db.queryForList(MATCH+" AND c.id=?",actor.getName(),ticket,ctx.get("model_code"),ctx.get("kind"),ticket,id).isEmpty())throw new ResponseStatusException(NOT_FOUND);
-        db.update("INSERT INTO case_feedback(username,ticket_id,case_id,adopted) VALUES (?,?,?,?) ON CONFLICT(username,ticket_id,case_id) DO UPDATE SET adopted=excluded.adopted,updated_at=now()",actor.getName(),ticket,id,adopted);
+        db.update("INSERT INTO case_feedback(username,ticket_id,case_id,adopted) VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE adopted=VALUES(adopted),updated_at=now()",actor.getName(),ticket,id,adopted);
         return Map.of("adopted",adopted);
     }
 }

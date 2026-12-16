@@ -1,5 +1,11 @@
 # 第四阶段验收记录
 
+## 2026-12-16 · 双库与 DeepSeek 复测
+
+在独立 MySQL 测试库和 PostgreSQL 测试 schema 运行 `KnowledgeLiveIT`，使用本地 BGE（512 维）和云端 `deepseek-flash`。5 道题均符合预期：A 型滤网、A 型探头、B 型循环泵分别引用 `A-COOL`、`A-SENSOR`、`B-COOL`；未收录型号在本地拦截，餐补问题返回无依据。该结果仅覆盖[本次题集](phase-04/deepseek-results.json)。
+
+## 2026-12-15 · 历史验收
+
 2026-12-15 使用维修账号 `repair.a` 登录本地管理台，打开 `MT-002`，询问风扇滤网积尘的排查方法。在 Edge 中展开 `A-COOL v1.0 §2.1`，页面显示风冷测试台的原文。实际原因和处理措施由维修员填写。
 
 ![维修单中展开手册章节](phase-04/ticket-advice.png)

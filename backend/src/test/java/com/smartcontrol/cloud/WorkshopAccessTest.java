@@ -23,8 +23,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class WorkshopAccessTest {
     private static final String SCHEMA = "test_" + UUID.randomUUID().toString().replace("-", "");
     @DynamicPropertySource static void isolatedSchema(DynamicPropertyRegistry properties) {
-        properties.add("spring.flyway.schemas", () -> SCHEMA);
-        properties.add("spring.datasource.hikari.schema", () -> SCHEMA);
+        com.smartcontrol.cloud.TestDatabases.configure(properties,SCHEMA);
     }
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;

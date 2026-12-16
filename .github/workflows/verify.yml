@@ -6,6 +6,13 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci-test-only
+          MYSQL_ROOT_HOST: '%'
+        ports: ['3306:3306']
+        options: --health-cmd="mysqladmin ping" --health-interval=5s --health-retries=30
       postgres:
         image: pgvector/pgvector:pg16
         env:
@@ -24,6 +31,8 @@ jobs:
       - run: mvn -B -ntp verify
         working-directory: backend
         env:
+          MYSQL_TEST_PORT: '3306'
+          MYSQL_TEST_PASSWORD: ci-test-only
           DB_PORT: '5432'
           DB_PASSWORD: ci-local-only
       - name: Require JaCoCo execution data and report

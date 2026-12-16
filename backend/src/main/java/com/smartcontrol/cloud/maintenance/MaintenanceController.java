@@ -60,7 +60,7 @@ class MaintenanceController {
         if(action==null || form.version()==null) throw new ResponseStatusException(BAD_REQUEST);
         boolean review=action==Action.RETURN || action==Action.APPROVE;
         scope.role(actor,review?"SUPERVISOR":"REPAIR");
-        var row=WorkshopScope.one(db.queryForList(RECORDS+" AND t.id=? FOR UPDATE OF t",actor,id));
+        var row=WorkshopScope.one(db.queryForList(RECORDS+" AND t.id=? FOR UPDATE",actor,id));
         if((review && actor.equals(row.get("assignee"))) || (action==Action.SUBMIT && !actor.equals(row.get("assignee"))))
             throw new ResponseStatusException(FORBIDDEN);
         String required=switch(action){case CLAIM->"WAITING"; case SUBMIT->"WORKING"; default->"REVIEW";};
@@ -75,7 +75,7 @@ class MaintenanceController {
                 if(blank(form.note())) throw new ResponseStatusException(BAD_REQUEST);
                 db.update("UPDATE repair_ticket SET state='WORKING',version=version+1 WHERE id=?",id);
             }
-            case APPROVE -> db.update("UPDATE repair_ticket SET state='CLOSED',closed_at=clock_timestamp(),version=version+1 WHERE id=?",id);
+            case APPROVE -> db.update("UPDATE repair_ticket SET state='CLOSED',closed_at=CURRENT_TIMESTAMP(6),version=version+1 WHERE id=?",id);
         }
         db.update("INSERT INTO repair_history(ticket_id,version,action,actor,note,cause,treatment) VALUES (?,?,?,?,?,?,?)",
                 id,form.version()+1,action.name(),actor,review?form.note():null,

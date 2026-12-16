@@ -16,8 +16,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class KnowledgeLiveIT {
     static final String schema="test_"+UUID.randomUUID().toString().replace("-","");
     @DynamicPropertySource static void properties(DynamicPropertyRegistry p){
-        p.add("spring.flyway.schemas",()->schema);p.add("spring.datasource.hikari.schema",()->schema);
+        com.smartcontrol.cloud.TestDatabases.configure(p,schema);
     }
+    @org.springframework.beans.factory.annotation.Value("${SCC_AI_MODEL:${AI_MODEL:}}") String chatModel;
+    @Autowired KnowledgeModels models;
     @Autowired RepairAdvice advice;
     @Autowired ObjectMapper json;
     @Test void evaluate() throws Exception {
@@ -29,7 +31,7 @@ class KnowledgeLiveIT {
             if(actual.equals(expected))hits++;
             results.add(Map.of("question",q.get("question").asText(),"expected",expected,"actual",actual));
         }
-        json.writerWithDefaultPrettyPrinter().writeValue(Path.of("target/knowledge-live.json").toFile(),Map.of("hits",hits,"total",questions.size(),"rows",results,"embedding",KnowledgeModels.EMBEDDING,"chat",System.getenv("AI_MODEL")));
+        json.writerWithDefaultPrettyPrinter().writeValue(Path.of("target/knowledge-live.json").toFile(),Map.of("hits",hits,"total",questions.size(),"rows",results,"embedding",models.embeddingModel(),"chat",chatModel));
         assertEquals(questions.size(),hits);
     }
 }

@@ -25,7 +25,7 @@ class DemoAccounts implements ApplicationRunner {
         create("operator.a","A班组操作员","OPERATOR",new int[0],null,new long[]{11});
     }
     private void create(String username,String name,String role,int[] workshops,long[] factories,long[] teams){
-        int inserted=db.update("INSERT INTO app_user(username,password_hash,display_name,enabled) VALUES (?,?,?,true) ON CONFLICT DO NOTHING",username,encoder.encode(password),name);
+        int inserted=com.smartcontrol.cloud.SqlWrites.claim(db,"INSERT INTO app_user(username,password_hash,display_name,enabled) VALUES (?,?,?,true)",username,encoder.encode(password),name);
         if(inserted==0)return;
         db.update("INSERT INTO user_role VALUES (?,?)",username,role);
         for(int w:workshops)db.update("INSERT INTO user_workshop VALUES (?,?)",username,w);

@@ -13,7 +13,7 @@ class OperationsMetrics {
         gauge(db,registry,"scc_dispatch_done","SELECT count(*) FROM outbox_event WHERE status='DONE'");
         gauge(db,registry,"scc_dispatch_dead","SELECT count(*) FROM outbox_event WHERE status='DEAD'");
         gauge(db,registry,"scc_dispatch_backlog","SELECT count(*) FROM outbox_event WHERE status IN ('PENDING','PUBLISHED')");
-        gauge(db,registry,"scc_dispatch_delay_seconds","SELECT coalesce(avg(extract(epoch FROM processed_at-created_at)),0) FROM outbox_event WHERE processed_at IS NOT NULL");
+        gauge(db,registry,"scc_dispatch_delay_seconds","SELECT coalesce(avg(timestampdiff(microsecond,created_at,processed_at)/1000000.0),0) FROM outbox_event WHERE processed_at IS NOT NULL");
     }
     private void gauge(JdbcTemplate db,MeterRegistry registry,String name,String query){Gauge.builder(name,db,d->d.queryForObject(query,Double.class)).register(registry);}
 }

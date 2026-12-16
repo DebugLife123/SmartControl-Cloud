@@ -1,73 +1,88 @@
-# 智控云 · SmartControl Cloud
+# 智控云 SmartControl Cloud
 
-面向智能控制器制造的企业应用演示项目。已交付组织分层权限、生产工单与工序、质量追溯、设备告警与维修、维修知识助手、运营报表及观测能力。[项目功能与本地使用指南](docs/project-guide.md) · [第六阶段验收](docs/acceptance/06-manufacturing-core.md) · [第七阶段验收](docs/acceptance/07-insights/README.md) · [项目总验收报告](docs/acceptance/project-final-acceptance.md)
+面向智能控制器制造场景的全栈演示平台，以模拟数据串联组织权限、生产工单、工序执行、质量追溯、设备维修和运营分析。项目不连接真实工厂设备，不应直接用于生产环境。
 
+## 功能
 
-## 第五阶段 · 完整演示环境
+- 组织、角色、车间及班组范围授权，服务端执行越权校验。
+- 生产工单、版本化工艺路线、工序状态机和操作历史。
+- 单板质检、缺陷记录、批次首次/最终合格率和履历追溯。
+- MQTT 遥测告警、RocketMQ 异步派单、维修记录与主管复核。
+- 维修手册向量检索与引用、维修案例及反馈；由 DeepSeek 辅助选择有依据的手册章节。
+- 质量/维修运营指标、班组日报、Excel 导出、受限自然语言报表。
+- Prometheus 指标和 Grafana 运营面板（可选 profile）。
 
-安装 Docker Compose，在根目录复制 `.env.example` 为 `.env`，设置数据库密码、至少 32 字节的随机 JWT 密钥和演示账号密码。保留已有 `.env`。可选的 AI 配置见下文第四阶段。
+完整功能、演示流程与限制见[项目使用指南](docs/project-guide.md)、[五分钟演示](docs/demo.md)及[项目验收报告](docs/acceptance/project-final-acceptance.md)。
+
+## 快速开始
+
+### 环境
+
+- Docker Desktop 和 Docker Compose v2；
+- Windows PowerShell（以下命令使用 PowerShell）；
+- 可用端口：Web `15178`、API `18081`、MySQL `53306`、PostgreSQL `55432`、MQTT `11883`。
+
+首次启动前在仓库根目录创建 `.env`，填写独立密码和至少 32 字节的随机 JWT 密钥：
+
+```powershell
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+```
+
+修改 `.env` 中的 `MYSQL_PASSWORD`、`MYSQL_ROOT_PASSWORD`、`DB_PASSWORD`、`JWT_SECRET` 和 `DEMO_PASSWORD`。不要提交或分享 `.env`。已有 `.env` 和命名数据卷时，默认沿用而不重置。
+
+启动完整演示环境：
 
 ```powershell
 docker compose up -d --build --wait
 docker compose ps
 ```
 
-打开 [管理台](http://127.0.0.1:15178)，登录后进入「质量看板」。[接口文档](http://127.0.0.1:15178/swagger-ui/index.html) 支持登录后复制 JWT 到 Authorize。[五分钟演示](docs/demo.md) · [发布验收](docs/acceptance/05-release.md)。首次启动自动执行 Flyway V1–V8 和演示账号初始化，包含 `BATCH-A-001`、10 块板、11 条质检记录，Flyway 会从现有版本增量升级。维修单由模拟器生成。
+首次构建需要下载依赖。若容器内 Maven Central TLS 连接不可用，可使用 JDK 17、Maven 3.9 和 Node 22 在本机构建。以下命令只打包，测试步骤见文末：
 
-| 账号 | 可演示的操作 |
+```powershell
+mvn -f backend/pom.xml -DskipTests package
+npm --prefix frontend ci
+npm --prefix frontend run build
+docker compose -f compose.yaml -f compose.prebuilt.yaml up -d --build --wait
+```
+
+第二种方式使用 `backend/target/smartcontrol-service.jar` 和 `frontend/dist/`，应确保它们由当前源码构建。Web 管理台：<http://127.0.0.1:15178>；Swagger：<http://127.0.0.1:15178/swagger-ui/index.html>。
+
+### 演示账号
+
+首次初始化时创建以下账号，密码统一为 `.env` 中的 `DEMO_PASSWORD`：
+
+| 账号 | 用途 |
 |---|---|
-| `planner.a` | A 车间创建与下发工单 |
-| `quality.a`、`quality.b` | 对应车间质检与追溯 |
-| `repair.a` | A 车间接单、查手册、提交 |
-| `supervisor.a` | A 车间看板与维修复核 |
-| `admin` | 跨 A、B 车间查看 |
+| `admin` | 管理用户、角色和组织授权 |
+| `plant.manager` | 工厂范围数据 |
+| `lead.a` | A 班组数据 |
+| `planner.a` | A 车间工单和工艺路线 |
+| `operator.a` | A 车间工序执行 |
+| `quality.a`、`quality.b` | 对应车间质检和追溯 |
+| `repair.a` | A 车间维修处理和手册助手 |
+| `supervisor.a` | A 车间分析、维修复核和日报 |
 
-在已有开发环境旁从空库演练，先在 PowerShell 设置一个未使用的项目名和端口，再执行上面的启动命令。同一终端运行模拟器。
-
-```powershell
-$env:COMPOSE_PROJECT_NAME = 'scc-rehearsal'
-$env:WEB_PORT = '15179'
-$env:DB_PORT = '55433'
-$env:MQTT_PORT = '11884'
-```
-
-`user_workshop` 限定查询范围。生产工单关联单板，单板按序号关联历次质检，`batch_first_pass` 汇总初检。设备告警关联唯一维修单，维修动作逐条写入 `repair_history`。维修知识按型号和告警码检索。检测与维修记录用时间和工位辅助排查，实际原因由维修员确认。
-
-容器通过 `EMBEDDING_URL` 连接 BGE（默认宿主机 `host.docker.internal:18119`）。Linux 部署须使用容器能访问的模型地址。聊天服务使用 `AI_BASE_URL`、`AI_MODEL`、`AI_API_KEY`。服务离线时助手显示暂不可用，仍可提交维修记录。匿名 MQTT Broker 及演示账号仅适用于本地演示。日报、Excel 导出、Redis 缓存、Grafana 和受限自然语言报表已在第七阶段交付；具体功能和限制见项目使用指南及验收报告。
-
-项目代码与仓库内自编模拟手册、工单和检测样例使用 [MIT 许可证](LICENSE)。样例均为虚构场景。依赖包与另行下载的 BGE 模型沿用各自许可证。
-
-## 本地开发（前后端热更新）
-
-环境使用 JDK 17、Maven 3.9、Node 22 和 Docker Compose。在仓库根目录首次配置时，将 `.env.example` 复制为 `.env`，填写数据库密码、自定义的至少 32 字节 JWT 签名密钥、演示账号初始密码。已有 `.env` 时沿用当前配置。
+首次建库后，用 `quality.a` 在「批次追溯」查询 `BATCH-A-001`（10 块板、11 条质检），打开 `SN-A-010` 核对初检和复检。修改 `DEMO_PASSWORD` 不会重置已有账号。维修单可通过 MQTT 模拟器生成：
 
 ```powershell
-docker compose up -d --wait postgres mqtt
-cd backend
-mvn spring-boot:run
+python simulator/replay.py --stage all
 ```
 
-另开一个终端，从项目根目录启动管理台。
+## 数据库和服务
 
-```powershell
-cd frontend
-npm ci
-npm run dev
-```
+- **MySQL 8.4**：业务数据，使用 `backend/src/main/resources/db/mysql` 下的 Flyway 迁移。
+- **PostgreSQL 16 + pgvector**：独立 `knowledge` schema 中的维修手册向量，使用 `db/vector` 迁移。
+- **Redis、MQTT、RocketMQ**：缓存、设备遥测及异步派单。
+- **Vue 3 管理台、Spring Boot API**：由 Compose 构建并在本机端口提供访问。
 
-浏览器打开 `http://127.0.0.1:5178`。后端监听 `127.0.0.1:18081`，数据库映射到 `127.0.0.1:55432`。以 `quality.a` 或 `quality.b` 登录，密码取自首次建库时 `.env` 的 `DEMO_PASSWORD`。退出再切换账号可以检查两个车间的数据。应用重启保留已有账号与密码。
+业务数据卷为 `business-db`，向量数据卷为 `knowledge-pgdata`。普通 `docker compose down` 保留卷。旧版 PostgreSQL 的业务数据不会自动导入 MySQL。若需保留旧数据，请先备份并单独迁移。
 
-## 第二阶段演示
+通过 [健康检查](http://127.0.0.1:15178/health/ready) 查看 API 及派单状态；`dispatch=DEGRADED` 时先检查 Broker 和积压事件。使用 `docker compose --profile observability up -d --wait` 启动监控后打开 [Grafana](http://127.0.0.1:13000)。使用预构建镜像时，继续带上两个 `-f` 参数。匿名 MQTT 和演示密码仅供本机使用。
 
-使用 `planner.a` 在「生产工单」创建草稿、下发并开工，使用 `quality.a` 在「质检录入」提交初检与复检，最后由计划员完工。使用 `supervisor.a` 打开「批次追溯」，查看 `BATCH-A-001` 的首次合格率，并在第 2 页打开 `SN-A-010` 的履历。账号密码沿用本地 `.env` 的 `DEMO_PASSWORD`。[验收结果与运行截图](docs/acceptance/02-production-quality.md)
+## AI 维修助手
 
-## 第三阶段演示
-
-运行 `docker compose up -d --wait postgres mqtt` 启动数据库和本地 MQTT Broker。后端完成订阅后，在项目根目录运行 `python simulator/replay.py --stage all`，即可在「设备告警」查看模拟测试台的超限和恢复过程。用 `repair.a` 接单并填写实际原因与处理措施，再用 `supervisor.a` 退回或关闭工单。用 `quality.a` 打开 `SN-A-010` 查看同工位告警。[验收记录、模拟器分步命令与截图](docs/acceptance/03-device-maintenance.md)
-
-## 第四阶段演示
-
-向量库使用 PostgreSQL 16 的 pgvector 镜像。新环境依照上方步骤启动。已有三期数据库的环境按下节迁移。在另一个终端从仓库根目录启动本地中文嵌入服务，初次下载的模型文件放在被 Git 忽略的 `.models` 目录中。
+向量检索由本地 BGE 中文嵌入服务生成 512 维向量；聊天模型是可选项。启动嵌入服务：
 
 ```powershell
 cd knowledge/embedding
@@ -76,31 +91,51 @@ npm ci --ignore-scripts
 npm start
 ```
 
-为启动后端的进程配置 `AI_BASE_URL`、`AI_API_KEY`、`AI_MODEL`，连接支持聊天补全接口的服务。也可写入本地 `.env`。嵌入服务监听 `127.0.0.1:18119`。用 `repair.a` 打开 `MT-002`，在「维修手册助手」输入「风扇滤网积尘和进风口堵塞应该怎么排查？」，展开引用核对原文章节。[四期验收记录与截图](docs/acceptance/04-ai-assistance.md)
+从仓库根目录编辑本机 `.env`，三个变量一起设置，使用自己账号实际可用的模型 ID。原 `AI_*` 的 Compose 用户请迁移到以下项目专属名称，避免误用系统中其他项目的配置：
 
-### 从第三阶段数据库迁移
-
-此工作区已完成迁移。其他使用三期 `db` 数据卷的工作区，应在更新前停止后端写入，使用旧 Compose 配置执行以下备份。将备份存放在仓库外，并确认 `pg_dump` 和复制均成功。
-
-```powershell
-docker compose exec -T postgres pg_dump -U smartcontrol -Fc -f /tmp/scc-before-vector.dump smartcontrol
-docker compose cp postgres:/tmp/scc-before-vector.dump ../scc-before-vector.dump
+```dotenv
+SCC_AI_BASE_URL=https://api.deepseek.com/v1
+SCC_AI_MODEL=deepseek-flash
+SCC_AI_API_KEY=填写自己的密钥
 ```
 
-更新到四期后，Compose 会连接新卷 `vector-db`。首次启动空库时，先执行以下恢复命令，再启动后端运行 Flyway V7。旧卷保留用于回退。
+保持 BGE 终端运行。Compose 默认从 `host.docker.internal:18119` 访问它，本机 Java 默认走 `127.0.0.1:18119`；如需覆盖，使用 `EMBEDDING_URL`。修改配置后从根目录执行 `docker compose up -d --force-recreate --wait api web`，预构建模式沿用上文两份 Compose 文件。
+
+用 `repair.a` 进入「维修工单」并打开 A01 温度告警，询问「风扇滤网积尘和进风口堵塞应该怎么排查？」。展开引用可核对 `A-COOL v1.0 §2.1`。若列表为空，先运行上面的模拟器。重复演示时增大 `--base` 并传入晚于上一批的 `--start`（带时区）。
+
+服务端校验组织权限后，按型号、告警和嵌入模型筛选 pgvector 中的手册。发给 DeepSeek 的内容包括问题和候选手册片段，请勿输入敏感信息。模型选择章节编号，后端展示对应原文（`SUPPORTED`）；缺少依据时返回 `NO_EVIDENCE`，依赖故障时显示 `UNAVAILABLE`。实际原因和处理措施由维修员填写。运营分析中的自然语言查报表只用预定义只读模板，不调用聊天模型。
+
+## 本地开发
+
+推荐保留 Compose 的 API 和中间件，前端从根目录执行 `npm --prefix frontend ci`、`npm --prefix frontend run dev`。打开 [Vite 管理台](http://127.0.0.1:5178)，请求代理到本机 `18081`。修改后端后从根目录执行 `docker compose up -d --build --wait api web`，或重新打包并执行预构建命令。完整派单、只读报表和缓存依赖 Compose 内部网络及报表凭据卷。
+
+## 验证与资料
+
+前端：`npm --prefix frontend run lint` 和 `npm --prefix frontend run build`。后端需要 PostgreSQL/pgvector 及**独立测试 MySQL**（默认 53307，非业务库 53306）。以下 PowerShell 命令从根目录执行，临时容器需使用空闲端口，测试期间保留当前终端：
 
 ```powershell
 docker compose up -d --wait postgres
-docker compose cp ../scc-before-vector.dump postgres:/tmp/scc-before-vector.dump
-docker compose exec -T postgres pg_restore --exit-on-error -U smartcontrol -d smartcontrol /tmp/scc-before-vector.dump
+$env:MYSQL_TEST_PASSWORD = [guid]::NewGuid().ToString('N')
+$env:MYSQL_ROOT_PASSWORD = $env:MYSQL_TEST_PASSWORD
+docker run -d --rm --name scc-verify-mysql -e MYSQL_ROOT_PASSWORD -e 'MYSQL_ROOT_HOST=%' -p 127.0.0.1:53307:3306 mysql:8.4
+Remove-Item Env:MYSQL_ROOT_PASSWORD
+# 等待以下命令返回 1 后再运行 Maven
+docker exec scc-verify-mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -h 127.0.0.1 -uroot -N -e "SELECT 1"'
+cd backend
+mvn clean verify
+# 可选：真实模型评测会调用付费接口，需要 BGE 和有效的聊天配置
+mvn "-Dtest=KnowledgeLiveIT" test
+cd ..
+docker stop scc-verify-mysql
+Remove-Item Env:MYSQL_TEST_PASSWORD
 ```
 
-## 开发路线
+如 Windows 中文路径导致 JaCoCo 无法匹配类，可用 `subst` 将仓库映射到空闲盘符再执行。真实评测结果写入 `backend/target/knowledge-live.json`。参见 [DeepSeek 验收记录](docs/acceptance/04-ai-assistance.md)。
 
-阅读 [项目总纲与架构](agent.md) 了解项目定位、技术选型与跨模块规则。第六、七阶段已完成并验收；后续安全加固和运维扩展计划见[第六至第八阶段规划](docs/roadmap/06-08-completion-plan.md)。
+- [项目使用指南](docs/project-guide.md)
+- [架构与开发约定](agent.md)
+- [第六阶段：制造核心](docs/acceptance/06-manufacturing-core.md)
+- [第七阶段：运营分析与 AI 扩展](docs/acceptance/07-insights/README.md)
+- [完整验收报告](docs/acceptance/project-final-acceptance.md)
 
-1. [业务骨架与车间权限](docs/phases/01-foundation.md)
-2. [生产工单与质量追溯](docs/phases/02-production-quality.md)
-3. [设备告警与维修复核](docs/phases/03-device-maintenance.md)
-4. [维修知识库与 AI 辅助](docs/phases/04-ai-assistance.md)
-5. [质量报表与工程交付](docs/phases/05-release.md)
+项目代码和仓库内自编示例采用 [MIT 许可证](LICENSE)。演示数据均为虚构内容；第三方依赖和模型遵循各自许可证。

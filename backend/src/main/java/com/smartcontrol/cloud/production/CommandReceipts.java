@@ -22,18 +22,18 @@ class CommandReceipts {
     @Transactional(propagation = Propagation.MANDATORY)
     public JsonNode once(String actor, String action, UUID key, Object input, Supplier<?> work) {
         String payload = json.valueToTree(input).toString();
-        int claimed = db.update("INSERT INTO command_receipt VALUES (?,?,?,?::jsonb,NULL) ON CONFLICT DO NOTHING",
-                actor, action, key, payload);
+        int claimed = com.smartcontrol.cloud.SqlWrites.claim(db,"INSERT INTO command_receipt VALUES (?,?,?,cast(? as json),NULL)",
+                actor, action, key.toString(), payload);
         if (claimed == 0) {
-            var stored = db.queryForList("SELECT result::text FROM command_receipt WHERE actor=? AND action=? AND request_id=? AND payload=?::jsonb",
-                    String.class, actor, action, key, payload);
+            var stored = db.queryForList("SELECT cast(result as char) FROM command_receipt WHERE actor=? AND action=? AND request_id=? AND payload=cast(? as json)",
+                    String.class, actor, action, key.toString(), payload);
             if (stored.isEmpty()) throw new ResponseStatusException(CONFLICT, "请求号已用于其他内容");
             try { return json.readTree(stored.get(0)); }
             catch (JsonProcessingException ex) { throw new IllegalStateException(ex); }
         }
         JsonNode result = json.valueToTree(work.get());
-        db.update("UPDATE command_receipt SET result=?::jsonb WHERE actor=? AND action=? AND request_id=?",
-                result.toString(), actor, action, key);
+        db.update("UPDATE command_receipt SET result=cast(? as json) WHERE actor=? AND action=? AND request_id=?",
+                result.toString(), actor, action, key.toString());
         return result;
     }
 }

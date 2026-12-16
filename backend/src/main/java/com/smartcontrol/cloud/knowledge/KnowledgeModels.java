@@ -12,16 +12,19 @@ import org.springframework.web.client.RestClient;
 
 @Component
 class KnowledgeModels {
-    static final String EMBEDDING = "bge-small-zh-v1.5-q8";
+    private final String embeddingModel;
+    String embeddingModel(){return embeddingModel;}
     private final OpenAiEmbeddingModel encoder;
     private final OpenAiChatModel chat;
 
     KnowledgeModels(@Value("${knowledge.embedding-url:http://127.0.0.1:18119}") String embeddingUrl,
-                    @Value("${AI_BASE_URL:}") String chatUrl, @Value("${AI_API_KEY:}") String key,
-                    @Value("${AI_MODEL:}") String chatModel) {
+                    @Value("${knowledge.embedding-model}") String embeddingModel,@Value("${knowledge.embedding-key}") String embeddingKey,
+                    @Value("${SCC_AI_BASE_URL:${AI_BASE_URL:}}") String chatUrl, @Value("${SCC_AI_API_KEY:${AI_API_KEY:}}") String key,
+                    @Value("${SCC_AI_MODEL:${AI_MODEL:}}") String chatModel) {
+        this.embeddingModel=embeddingModel;
         var once = RetryTemplate.builder().maxAttempts(1).build();
-        encoder = new OpenAiEmbeddingModel(api(embeddingUrl, "local"), MetadataMode.NONE,
-                OpenAiEmbeddingOptions.builder().model(EMBEDDING).encodingFormat("float").build(), once);
+        encoder = new OpenAiEmbeddingModel(api(embeddingUrl,embeddingKey), MetadataMode.NONE,
+                OpenAiEmbeddingOptions.builder().model(embeddingModel).encodingFormat("float").build(), once);
         chat = key.isBlank() || chatUrl.isBlank() || chatModel.isBlank() ? null : OpenAiChatModel.builder()
                 .openAiApi(api(chatUrl,key)).defaultOptions(OpenAiChatOptions.builder().model(chatModel).build())
                 .retryTemplate(once).build();

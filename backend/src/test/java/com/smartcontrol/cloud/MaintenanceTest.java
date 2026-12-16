@@ -25,12 +25,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class MaintenanceTest {
     static final String SCHEMA="test_"+UUID.randomUUID().toString().replace("-","");
     @DynamicPropertySource static void database(DynamicPropertyRegistry p){
-        p.add("spring.flyway.schemas",()->SCHEMA);
-        p.add("spring.datasource.hikari.schema",()->SCHEMA);
+        com.smartcontrol.cloud.TestDatabases.configure(p,SCHEMA);
     }
     @Autowired TelemetryService service;
     @Autowired com.smartcontrol.cloud.maintenance.DispatchService dispatch;
-    void deliver(){db.queryForList("SELECT event_id FROM outbox_event WHERE status<>'DONE'",UUID.class).forEach(dispatch::consume);}
+    void deliver(){db.queryForList("SELECT event_id FROM outbox_event WHERE status<>'DONE'",String.class).stream().map(UUID::fromString).forEach(dispatch::consume);}
     @Autowired JdbcTemplate db;
     @Autowired Tokens tokens;
     @Autowired MockMvc mvc;
@@ -40,7 +39,7 @@ class MaintenanceTest {
     @BeforeEach void setup(){
         code="T-"+UUID.randomUUID();
         topic="factory/1/devices/"+code+"/telemetry";
-        device=db.queryForObject("INSERT INTO device(code,name,workshop_id,station,team_id) VALUES (?,'测试台',1,'工位',11) RETURNING id",Long.class,code);
+        device=com.smartcontrol.cloud.SqlWrites.insert(db,"INSERT INTO device(code,name,workshop_id,station,team_id) VALUES (?,'测试台',1,'工位',11)",code);
     }
     Reading reading(int seq,int celsius){return new Reading(UUID.randomUUID(),code,seq,Instant.parse("2026-12-15T01:08:00Z").plusSeconds(seq),BigDecimal.valueOf(celsius));}
     int count(String sql){return db.queryForObject(sql,Integer.class,device);}
@@ -58,7 +57,7 @@ class MaintenanceTest {
     }
     @Test void unavailableBrokerAndLostAckCreateOnlyOneTicket() {
         service.accept(topic,reading(1,75));
-        var event=db.queryForObject("SELECT e.event_id FROM outbox_event e JOIN device_alarm a ON a.id=e.aggregate_id::bigint WHERE a.device_id=?",UUID.class,device);
+        var event=db.queryForObject("SELECT e.event_id FROM outbox_event e JOIN device_alarm a ON a.id=e.aggregate_id WHERE a.device_id=?",String.class,device);
         for(int i=0;i<8;i++){
             db.update("UPDATE outbox_event SET next_attempt_at=now() WHERE event_id=?",event);
             assertTrue(dispatch.publishOne(id->{throw new java.io.IOException("unavailable");}));
@@ -71,8 +70,8 @@ class MaintenanceTest {
             mvc.perform(post("/api/admin/outbox/"+event+"/replay").header("Authorization","Bearer "+tokens.issue("operator.a"))).andExpect(status().isForbidden());
             mvc.perform(post("/api/admin/outbox/"+event+"/replay").header("Authorization","Bearer "+tokens.issue("admin"))).andExpect(status().isOk());
         } catch(Exception ex){throw new AssertionError(ex);}
-        assertTrue(dispatch.publishOne(id->assertEquals(event,id)));
-        dispatch.consume(event);dispatch.consume(event);
+        assertTrue(dispatch.publishOne(id->assertEquals(event,id.toString())));
+        dispatch.consume(UUID.fromString(event));dispatch.consume(UUID.fromString(event));
         assertEquals(1,count("SELECT count(*) FROM repair_ticket t JOIN device_alarm a ON a.id=t.alarm_id WHERE device_id=?"));
     }
     @Test void invalidFactoryIsRejected(){

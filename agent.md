@@ -22,7 +22,7 @@
 
 ## 技术架构
 
-采用模块化单体，一套 Spring Boot 3 / Java 17 应用按身份、生产、质量、设备、维修、报表、知识分包。前端采用 Vue 3 + Element Plus，以 REST 调用后端。持久层使用 MyBatis-Plus，数据库迁移使用 Flyway。沿用五阶段方案的单库选择，首版把业务表与知识索引放在 PostgreSQL，阶段四启用 pgvector。原设计的 MySQL 业务库 + PostgreSQL 向量库保留为双库部署选项。AI 接入统一使用 Spring AI。数据库连接、模型端点、密钥从运行环境读取。
+采用模块化单体，一套 Spring Boot 3 / Java 17 应用按身份、生产、质量、设备、维修、报表、知识分包。前端采用 Vue 3 + Element Plus，以 REST 调用后端。持久层使用 MyBatis-Plus，数据库迁移使用 Flyway。当前部署使用 MySQL 8.4 保存业务数据；独立 PostgreSQL 16 的 knowledge schema 仅保存维修手册向量与对应迁移记录。旧单 PostgreSQL 方案仅见历史阶段验收。AI 接入统一使用 Spring AI。数据库连接、模型端点、密钥从运行环境读取。
 
 ```mermaid
 flowchart LR
@@ -30,10 +30,10 @@ flowchart LR
   API --> Biz[生产 / 质量 / 维修 / 报表]
   Sim[设备模拟器] --> Broker[MQTT Broker]
   Broker --> Alarm[事件去重 / 告警状态转换]
-  Alarm --> DB[(PostgreSQL)]
+  Alarm --> DB[(MySQL 8.4)]
   Biz --> DB
   Biz --> RAG[Spring AI / 手册检索]
-  RAG --> V[(同库 pgvector 索引)]
+  RAG --> V[(独立 PostgreSQL / pgvector)]
   RAG --> Model[嵌入与生成模型]
 ```
 

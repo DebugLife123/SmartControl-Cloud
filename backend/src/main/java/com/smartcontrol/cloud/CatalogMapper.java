@@ -27,7 +27,7 @@ public interface CatalogMapper {
         """;
     @Select("<script>" + SCOPED_DEVICES + """
         <if test='workshopId != null'> AND w.id=#{workshopId}</if>
-        <if test='code != null and code != ""'> AND strpos(lower(d.code),lower(#{code})) > 0</if>
+        <if test='code != null and code != ""'> AND instr(lower(d.code),lower(#{code})) > 0</if>
         ORDER BY d.code</script>
         """)
     List<Device> devices(String username, Long workshopId, String code);

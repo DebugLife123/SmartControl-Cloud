@@ -31,7 +31,7 @@ SmartControl-Cloud（智控云）是一个面向智能控制器制造场景的�
 - 本仓库中的 `.env` 已配置；
 - 当前配置端口未被其他程序占用。
 
-首次使用时复制 `.env.example` 为 `.env`，并为 `DB_PASSWORD`、`JWT_SECRET`（至少 32 字节随机值）、`DEMO_PASSWORD` 设置仅本机使用的值。不要把 `.env` 分享或提交到 Git。已有 `.env` 或数据库卷时保留原配置和数据。
+首次使用时复制 `.env.example` 为 `.env`，分别设置 `MYSQL_PASSWORD`（业务库）、`MYSQL_ROOT_PASSWORD`（初始化管理凭据）、`DB_PASSWORD`（仅 PostgreSQL 向量库）、`JWT_SECRET`（至少 32 字节随机值）和 `DEMO_PASSWORD`。MySQL 保存业务数据，PostgreSQL 的 `knowledge` schema 保存 pgvector 手册索引。不要把 `.env` 分享或提交到 Git。已有 `.env` 或数据库卷时保留原配置和数据。
 
 在仓库根目录 PowerShell 执行：
 
@@ -40,10 +40,13 @@ docker compose --profile observability up -d --build --wait
 docker compose --profile observability ps
 ```
 
-`--build` 会构建 Web 和 API 镜像；首次运行需要下载依赖，时间取决于网络。正常运行时应看到 PostgreSQL、MQTT、NameServer、RocketMQ Broker、Redis、API、Web、Prometheus 和 Grafana 服务处于运行/健康状态。若 Maven Central 下载失败，可先本地构建：
+`--build` 会构建 Web 和 API 镜像；首次运行需要下载依赖，时间取决于网络。正常运行时应看到 MySQL、PostgreSQL、MQTT、NameServer、RocketMQ Broker、Redis、API、Web、Prometheus 和 Grafana 服务处于运行/健康状态。若 Maven Central 下载失败，可先本地构建：
 
 ```powershell
-# 仓库根目录，确保 PostgreSQL 可用后已通过本地 Maven 构建
+# 构建本机产物（此处仅打包；测试环境见根 README）
+mvn -f backend/pom.xml -DskipTests package
+npm --prefix frontend ci
+npm --prefix frontend run build
 docker compose --profile observability -f compose.yaml -f compose.prebuilt.yaml up -d --build --wait
 ```
 
@@ -58,7 +61,7 @@ docker compose --profile observability -f compose.yaml -f compose.prebuilt.yaml 
 - Grafana：<http://127.0.0.1:13000>（观测 profile）
 - API readiness：<http://127.0.0.1:15178/health/ready>（经 Web 代理转发到 API）
 
-如果端口使用了环境变量覆盖，请按 `.env` 中的 `WEB_PORT`、`GRAFANA_PORT` 修改访问地址。API 在 Compose 网络内部监听 8080，数据库宿主机端口由 `DB_PORT` 控制。
+如果端口使用了环境变量覆盖，请按 `.env` 中的 `WEB_PORT`、`GRAFANA_PORT` 修改访问地址。API 在 Compose 网络内部监听 8080，映射到本机 `127.0.0.1:18081`（`API_PORT`），MySQL 与 PostgreSQL 宿主机端口分别由 `MYSQL_PORT` 和 `DB_PORT` 控制。业务数据卷为 `business-db`，向量数据卷为 `knowledge-pgdata`；普通停止和重启会保留两个卷。MySQL 与 PostgreSQL 分别使用独立 Flyway 迁移。
 
 ### 演示账号
 
@@ -103,12 +106,14 @@ docker compose --profile observability -f compose.yaml -f compose.prebuilt.yaml 
 3. 用 `supervisor.a` 完成复核，观察未关闭数量变化。告警由 MQTT 模拟数据触发，RocketMQ 消费具备幂等防重。
 4. 若同一数据库卷再次产生模拟事件，使用更大的 `--base` 和更新的 `--start`，避免重放旧序号/时间。更多脚本细节见[设备维修验收说明](acceptance/03-device-maintenance.md)。
 
+维修助手需先按 [DeepSeek 与 BGE 配置](../README.md#ai-维修助手) 启动嵌入服务并配置聊天模型。用 `repair.a` 打开 A01 温度告警对应的维修工单，询问滤网堵塞问题，展开手册引用；历史案例也在维修单详情中查看。
+
 ### D. 分析、日报和导出
 
 1. 用 `supervisor.a` 打开「运营分析」，选择日期和授权车间，查询质量、缺陷、设备维修统计。
 2. 使用“导出 Excel”下载工作簿；选择班组后可补生成日报并查看存档快照。
 3. 在页面底部测试“批次首次合格率”“最终合格率”或“不良数”。这是受限只读意图，不是通用聊天或任意 SQL 控制台。
-4. 同一页可查看经主管确认的相似维修案例；案例反馈不修改维修单实际结论。
+
 
 ### E. Grafana
 

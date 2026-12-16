@@ -1,4 +1,34 @@
 services:
+  report-key:
+    image: mysql:8.4
+    user: "0:0"
+    entrypoint: ["sh", "/provision.sh"]
+    volumes: ["mysql-report-credentials:/credentials", "./infra/report/provision.sh:/provision.sh:ro"]
+  mysql:
+    depends_on:
+      report-key: { condition: service_completed_successfully }
+    image: mysql:8.4
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_as_cs", "--default-time-zone=+00:00"]
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set a separate MySQL admin password}
+      MYSQL_DATABASE: smartcontrol
+      MYSQL_USER: smartcontrol
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MySQL business password}
+    ports: ["127.0.0.1:${MYSQL_PORT:-53306}:3306"]
+    volumes: ["business-db:/var/lib/mysql", "mysql-socket:/var/run/mysqld"]
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql --protocol=tcp -usmartcontrol smartcontrol -e 'SELECT 1' > /dev/null"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+  report-login:
+    image: mysql:8.4
+    depends_on:
+      api: { condition: service_healthy }
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MySQL admin password}
+    volumes: ["mysql-socket:/var/run/mysqld", "mysql-report-credentials:/credentials:ro", "./infra/report/grant.sh:/grant.sh:ro"]
+    entrypoint: ["sh", "/grant.sh"]
   postgres:
     image: pgvector/pgvector:pg16
     environment:
@@ -8,23 +38,12 @@ services:
     ports:
       - "127.0.0.1:${DB_PORT:-55432}:5432"
     volumes:
-      - vector-db:/var/lib/postgresql/data
+      - knowledge-pgdata:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U smartcontrol -d smartcontrol"]
       interval: 3s
       timeout: 3s
       retries: 20
-  report-login:
-    image: pgvector/pgvector:pg16
-    depends_on:
-      postgres: { condition: service_healthy }
-    environment:
-      PGHOST: postgres
-      PGUSER: smartcontrol
-      PGDATABASE: smartcontrol
-      PGPASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
-    volumes: ["report-credentials:/credentials", "./infra/report/provision.sh:/bootstrap.sh:ro"]
-    entrypoint: ["sh", "/bootstrap.sh"]
   redis:
     image: redis:7-alpine
     command: ["redis-server", "--maxmemory", "32mb", "--maxmemory-policy", "allkeys-lru"]
@@ -61,6 +80,7 @@ services:
       - rocket-store:/home/rocketmq/store
   api:
     build: ./backend
+    ports: ["127.0.0.1:${API_PORT:-18081}:8080"]
     environment:
       REPORT_PASSWORD_FILE: /credentials/report-password
       SPRING_DATA_REDIS_HOST: redis
@@ -68,22 +88,26 @@ services:
       DISPATCH_NAMESERVER: namesrv:9876
       SERVER_ADDRESS: 0.0.0.0
       SERVER_PORT: 8080
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/smartcontrol
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/smartcontrol?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&allowPublicKeyRetrieval=true
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MySQL business password}
+      VECTOR_URL: jdbc:postgresql://postgres:5432/smartcontrol
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-bge-small-zh-v1.5-q8}
+      EMBEDDING_API_KEY: ${EMBEDDING_API_KEY:-local}
       SMARTCONTROL_MQTT_URI: tcp://mqtt:1883
       DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
       DEMO_PASSWORD: ${DEMO_PASSWORD:?Set DEMO_PASSWORD}
       KNOWLEDGE_EMBEDDING_URL: ${EMBEDDING_URL:-http://host.docker.internal:18119}
-      AI_BASE_URL: ${AI_BASE_URL:-}
-      AI_MODEL: ${AI_MODEL:-}
-      AI_API_KEY: ${AI_API_KEY:-}
-    volumes: ["report-credentials:/credentials:ro"]
+      SCC_AI_BASE_URL: ${SCC_AI_BASE_URL:-}
+      SCC_AI_MODEL: ${SCC_AI_MODEL:-}
+      SCC_AI_API_KEY: ${SCC_AI_API_KEY:-}
+    volumes: ["mysql-report-credentials:/credentials:ro"]
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
-      report-login: { condition: service_completed_successfully }
-      broker: { condition: service_started }
+      mysql: { condition: service_healthy }
       postgres: { condition: service_healthy }
+      broker: { condition: service_started }
       mqtt: { condition: service_healthy }
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8080/health/ready"]
@@ -111,13 +135,16 @@ services:
       - "127.0.0.1:${WEB_PORT:-15178}:80"
     depends_on:
       api: { condition: service_healthy }
+      report-login: { condition: service_completed_successfully }
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1/"]
       interval: 5s
       timeout: 3s
       retries: 10
 volumes:
-  report-credentials:
+  business-db:
+  mysql-report-credentials:
+  mysql-socket:
   rocket-store:
   mqtt-data:
-  vector-db:
+  knowledge-pgdata:

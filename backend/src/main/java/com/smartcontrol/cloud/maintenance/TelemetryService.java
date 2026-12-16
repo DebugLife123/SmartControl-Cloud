@@ -24,15 +24,15 @@ public class TelemetryService {
             throw new IllegalArgumentException("Invalid topic or telemetry fields");
         var devices = db.queryForList("""
             SELECT d.id FROM device d JOIN workshop w ON w.id=d.workshop_id
-            WHERE d.code=? AND w.factory_id::text=? FOR UPDATE OF d
+            WHERE d.code=? AND cast(w.factory_id as char)=? FOR UPDATE
             """, Long.class, r.deviceCode(), path[1]);
         if (devices.isEmpty()) throw new IllegalArgumentException("Device outside topic factory");
         long device = devices.get(0);
-        boolean late = db.queryForObject("SELECT EXISTS(SELECT FROM telemetry_event WHERE device_id=? AND seq>=?)",
+        boolean late = db.queryForObject("SELECT EXISTS(SELECT 1 FROM telemetry_event WHERE device_id=? AND seq>=?)",
                 Boolean.class, device, r.seq());
         Timestamp time = Timestamp.from(r.timestamp());
-        int inserted = db.update("INSERT INTO telemetry_event VALUES (?,?,?,?,?,?) ON CONFLICT DO NOTHING",
-                device, r.eventId(), r.seq(), time, r.temperature(), late);
+        int inserted = com.smartcontrol.cloud.SqlWrites.claim(db,"INSERT INTO telemetry_event VALUES (?,?,?,?,?,?)",
+                device, r.eventId().toString(), r.seq(), time, r.temperature(), late);
         if (inserted == 0 || late) return;
         if (r.temperature().compareTo(LIMIT) <= 0) {
             db.update("UPDATE device_alarm SET recovered_at=?, recovery_value=? WHERE device_id=? AND recovered_at IS NULL",
@@ -41,8 +41,7 @@ public class TelemetryService {
         }
         int active = db.update("UPDATE device_alarm SET sample_count=sample_count+1 WHERE device_id=? AND recovered_at IS NULL", device);
         if (active > 0) return;
-        long alarm = db.queryForObject("INSERT INTO device_alarm(device_id,opened_at,opening_value) VALUES (?,?,?) RETURNING id",
-                Long.class, device, time, r.temperature());
-        db.update("INSERT INTO outbox_event(event_id,event_type,aggregate_id,payload) VALUES (?,'REPAIR_REQUEST',?,jsonb_build_object('alarmId',?::bigint))",UUID.randomUUID(),Long.toString(alarm),alarm);
+        long alarm = com.smartcontrol.cloud.SqlWrites.insert(db,"INSERT INTO device_alarm(device_id,opened_at,opening_value) VALUES (?,?,?)", device, time, r.temperature());
+        db.update("INSERT INTO outbox_event(event_id,event_type,aggregate_id,payload) VALUES (?,'REPAIR_REQUEST',?,json_object('alarmId',?))",UUID.randomUUID().toString(),Long.toString(alarm),alarm);
     }
 }
