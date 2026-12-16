@@ -68,7 +68,7 @@ SmartControl-Cloud 是面向智能控制器制造场景的数字化运营与 AI 
 - 第六阶段主要阶段提交：`db22c25`。
 - 项目验收报告首次提交为 `11ed67b`，交付状态更新提交为 `0274f81`；回归修复为 `2ffe790`，均已推送至 `origin/codex/phase-07-insights`。
 - 数据库迁移最终版本：Flyway V17。
-- 推送核验时本地与 GitHub 远端分支 HEAD 一致，均为 `6b42fa81e8888b27e4bc03e90fe40b1c9f20477f`。
+- Git push 已成功将 `codex/phase-07-insights` 更新至 `de230667ad2bc840476fe07d825cf079f2da99df`；本地 `origin` 跟踪引用与 HEAD 一致。
 
 ## 8. 已知限制
 
