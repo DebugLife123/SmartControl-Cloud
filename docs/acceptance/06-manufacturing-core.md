@@ -26,7 +26,7 @@ V9–V14 增加组织班组、路线快照、缺陷与 Outbox、组织审计及�
 
 ## 自动化验证
 
-最终版本 Maven `clean verify` 共 24 项测试通过，失败 0、错误 0；其中 `ProductionQualityTest` 覆盖路线版本冻结、工序/质检约束、缺陷统计和幂等，`MaintenanceTest` 覆盖 Broker 不可用及重复投递防重，`WorkshopAccessTest` 与 `InsightsTest` 覆盖组织范围和角色边界。JaCoCo 为关键阶段类设置至少 70% 行覆盖率门槛。完整运行结果和迁移恢复记录见[项目验收报告](project-final-acceptance.md)及第七阶段证据目录。
+最终版本 Maven `clean verify` 共 25 项测试通过，失败 0、错误 0；其中 `ProductionQualityTest` 覆盖路线版本冻结、工序/质检约束、缺陷统计和幂等（包含跨日返工不串入缺陷 Pareto cohort 的回归验证），`MaintenanceTest` 覆盖 Broker 不可用及重复投递防重，`WorkshopAccessTest` 与 `InsightsTest` 覆盖组织范围和角色边界。JaCoCo 为关键阶段类设置至少 70% 行覆盖率门槛。完整运行结果和迁移恢复记录见[项目验收报告](project-final-acceptance.md)及第七阶段证据目录。
 
 ## 已知边界
 

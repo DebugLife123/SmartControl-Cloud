@@ -50,14 +50,14 @@ SmartControl-Cloud 是面向智能控制器制造场景的数字化运营与 AI 
 
 ## 6. 验收结果
 
-- **后端：** Maven `clean verify` 共 24 项测试通过，0 失败、0 错误；关键阶段类配置 JaCoCo 行覆盖率门槛并生成报告。
+- **后端：** Maven `clean verify` 共 25 项测试通过，0 失败、0 错误；关键阶段类配置 JaCoCo 行覆盖率门槛并生成报告。
 - **前端：** `npm run build` 成功。
 - **消息可靠性：** 测试覆盖 Broker 不可用、重复投递及单告警只生成一张维修单。
 - **权限：** 测试覆盖无授权账号、组织层级边界、跨车间导出和案例查询拒绝。
 - **缓存：** Redis 不可用时数据库回源成功。
 - **数据恢复：** V8 数据备份恢复后升级到 V17 readiness 正常；工单、质检、告警、维修单和手册片段数量保持 2、11、2、2、3。
 - **可观测性：** Grafana dashboard 加载 11 个面板。
-- **压力脚本：** 两份 k6 结果中的业务 checks 全通过，但 `http_req_failed` 指标记录全部请求失败、且 `rate==0` 阈值失败。该差异未被当作零错误率或生产容量证明，需修正响应判定后重新测量。
+- **压力脚本：** 两份 k6 结果中的业务 checks 全通过，但 `http_req_failed` 指标记录全部请求失败、且 `rate==0` 阈值失败。当前复验时先在仓库根目录通过 Compose 启动 PostgreSQL，再通过临时盘符映射避免 Windows 中文路径导致 JaCoCo agent 数据缺失；Maven `clean verify` 为 25 项测试全通过且 JaCoCo 检查通过。该差异未被当作零错误率或生产容量证明，需修正响应判定后重新测量。
 
 证据与截图见[第六阶段目录](06-manufacturing-core.md)、[第七阶段目录](07-insights/README.md)及其附件。关键页面：[运营分析](07-insights/insights.png)、[工序执行](07-insights/workflow.png)。
 
@@ -66,9 +66,9 @@ SmartControl-Cloud 是面向智能控制器制造场景的数字化运营与 AI 
 - 开发分支：`codex/phase-07-insights`。
 - 第五阶段稳定基线：`c3e351b`。
 - 第六阶段主要阶段提交：`db22c25`。
-- 第七阶段实现提交及本报告提交均记录在该分支 Git 历史；最终 HEAD 以本次推送结果为准。
+- 本次验收回归修复提交和验收文档提交记录在 `codex/phase-07-insights`；远端推送尚待 GitHub HTTPS/SSH 连接恢复后核实。
 - 数据库迁移最终版本：Flyway V17。
-- 远程仓库分支推送状态以本次交付完成后的 GitHub 分支为准。
+- 当前本地分支比记录的远端跟踪引用领先 8 个提交；GitHub HTTPS 连接超时，SSH key 未获 GitHub 接受，本轮未能推送。
 
 ## 8. 已知限制
 
@@ -76,7 +76,7 @@ SmartControl-Cloud 是面向智能控制器制造场景的数字化运营与 AI 
 - 自然语言报表是有限意图模板和受控只读查询，不执行任意 SQL。
 - 相似维修案例及知识问答提供辅助参考，不自动作出质量或维修结论。
 - MQTT/RocketMQ Compose 环境验证了演示闭环，不等同于生产集群高可用、容量或灾备验收。
-- 本次推送交付分支，不自动合并到 `main`。
+- 本地交付分支未推送且未合并到 `main`；GitHub 网络认证恢复后需推送并核对远端 HEAD。
 
 ## 9. 演示建议
 
