@@ -66,9 +66,9 @@ SmartControl-Cloud 是面向智能控制器制造场景的数字化运营与 AI 
 - 开发分支：`codex/phase-07-insights`。
 - 第五阶段稳定基线：`c3e351b`。
 - 第六阶段主要阶段提交：`db22c25`。
-- 本次验收回归修复提交和验收文档提交记录在 `codex/phase-07-insights`；远端推送状态需要以 GitHub 分支实际 HEAD 核实。
+- 最终验收报告提交为 `6b42fa8`；回归修复为 `2ffe790`，均已推送至 `origin/codex/phase-07-insights`。
 - 数据库迁移最终版本：Flyway V17。
-- 当前本地分支比远端分支领先 9 个提交。GitHub 远端读取成功，但 push 的 HTTPS 连接被重置，本轮未推送成功。
+- 推送核验时本地与 GitHub 远端分支 HEAD 一致，均为 `6b42fa81e8888b27e4bc03e90fe40b1c9f20477f`。
 
 ## 8. 已知限制
 
@@ -76,7 +76,7 @@ SmartControl-Cloud 是面向智能控制器制造场景的数字化运营与 AI 
 - 自然语言报表是有限意图模板和受控只读查询，不执行任意 SQL。
 - 相似维修案例及知识问答提供辅助参考，不自动作出质量或维修结论。
 - MQTT/RocketMQ Compose 环境验证了演示闭环，不等同于生产集群高可用、容量或灾备验收。
-- 本地交付分支尚未推送且未合并到 `main`；推送需要在 GitHub HTTPS 连接稳定后重试并核对远端 HEAD。
+- 交付分支已推送至远端，未合并到 `main`。
 
 ## 9. 演示建议
 
