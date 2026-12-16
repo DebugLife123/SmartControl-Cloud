@@ -23,9 +23,18 @@ public class InsightQuery {
     private final OrganizationScope scope;
     public InsightQuery(NamedParameterJdbcTemplate sql, OrganizationScope scope){this.sql=sql;this.scope=scope;}
     public List<Long> teams(String actor,Filter f){
+        boolean qualityOnly=scopeRole(actor,"QUALITY") && !scopeRole(actor,"SUPERVISOR")
+                && !scopeRole(actor,"ADMIN") && !scopeRole(actor,"PLANT_MANAGER");
+        if(qualityOnly && !"ALL".equals(f.operation()) && !sql.getJdbcTemplate().queryForObject(
+                "SELECT EXISTS(SELECT FROM route_operation WHERE code=? AND role_code='QUALITY')",Boolean.class,f.operation()))
+            throw new ResponseStatusException(FORBIDDEN,"无权按该工序筛选报表");
         if(f.workshop()!=null) scope.workshop(actor,f.workshop());
         return scope.teams(actor).stream().filter(t->f.workshop()==null || f.workshop()==((Number)t.get("workshop_id")).longValue())
                 .map(t->((Number)t.get("id")).longValue()).sorted().toList();
+    }
+    private boolean scopeRole(String actor,String role){
+        return Boolean.TRUE.equals(sql.getJdbcTemplate().queryForObject(
+                "SELECT EXISTS(SELECT FROM user_role WHERE username=? AND role_code=?)",Boolean.class,actor,role));
     }
     Result query(List<Long> teams,Filter f){
         if(teams.isEmpty())return new Result(List.of(),List.of(),List.of());
@@ -41,7 +50,9 @@ public class InsightQuery {
         if(quality.size()>1000)throw new ResponseStatusException(UNPROCESSABLE_ENTITY,"请缩小范围，单次最多1000行");
         var defects=sql.queryForList("""
             SELECT coalesce(e.defect_code,'LEGACY') AS code,count(*) AS occurrences FROM quality_units u
-            JOIN quality_events e ON e.sn=u.sn AND NOT e.passed AND (u.operation='ALL' OR u.operation=e.operation)
+            JOIN quality_events e ON e.sn=u.sn AND e.team_id=u.team_id AND e.workshop_id=u.workshop_id AND e.batch=u.batch
+              AND (e.recorded_at AT TIME ZONE 'Asia/Shanghai')::date=u.business_day
+              AND NOT e.passed AND (u.operation='ALL' OR u.operation=e.operation)
             """+where+" GROUP BY e.defect_code ORDER BY occurrences DESC,code",args);
         // Equipment is independent of product causation: only day and organization apply.
         var maintenance=sql.queryForList("""

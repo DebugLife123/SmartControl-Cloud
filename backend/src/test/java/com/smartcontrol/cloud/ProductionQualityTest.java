@@ -98,7 +98,16 @@ class ProductionQualityTest {
         }
         String path="/insights?batch="+code;var result=ok(read("supervisor.a",path));var row=result.at("/quality/0");
         assertEquals(0,row.get("first_rate").asInt());assertEquals(50,row.get("final_rate").asInt());assertEquals(1,row.get("defective").asInt());assertEquals(2,result.get("defects").size());
-        assertEquals(2,ok(read("quality.a",path+"&operation=FUNCTION_TEST")).get("defects").size());assertTrue(ok(read("quality.a",path+"&operation=QUALITY_CHECK")).get("quality").isEmpty());assertTrue(ok(read("quality.b",path)).get("quality").isEmpty());
+        var cohortDay=db.queryForObject("SELECT business_day::text FROM quality_units WHERE batch=? AND operation='ALL' LIMIT 1",String.class,code);
+        db.update("""
+            INSERT INTO inspection(sn,seq,device_id,inspector,passed,defect,prior_id,defect_code,operation_id,recorded_at)
+            SELECT ?,2,1,'quality.a',false,'F03',id,'F03',?,recorded_at+INTERVAL '1 day'
+            FROM inspection WHERE sn=? AND seq=1
+            """,code+"-0002",op.get("id").asLong(),code+"-0002");
+        var dated=ok(read("supervisor.a",path+"&day="+cohortDay));assertEquals(2,dated.get("defects").size());
+        assertEquals(403,status(read("quality.a",path+"&operation=FUNCTION_TEST")));
+        var authorized=ok(read("quality.a",path+"&operation=QUALITY_CHECK"));assertTrue(authorized.get("quality").isEmpty());assertTrue(authorized.get("defects").isEmpty());
+        assertTrue(ok(read("quality.b",path)).get("quality").isEmpty());
     }
     @Test void routeRevisionsAreAppendOnlyAndReleaseFreezesSelectedVersion() throws Exception {
         var form=Map.of("workshop",1,"code","T-CUSTOM","name","Custom","steps",List.of(Map.of("code","STEP_A","name","A","role","OPERATOR")));
