@@ -1,6 +1,7 @@
 # 智控云 · SmartControl Cloud
 
-面向智能控制器制造的企业应用演示项目。当前已交付按车间隔离的设备台账、生产工单、质检录入、批次追溯、设备告警、维修复核与维修手册问答。[验收记录与账号权限](docs/acceptance/01-foundation.md) · [UI 原型](docs/design/phase-01/README.md)
+面向智能控制器制造的企业应用演示项目。已交付组织分层权限、生产工单与工序、质量追溯、设备告警与维修、维修知识助手、运营报表及观测能力。[项目功能与本地使用指南](docs/project-guide.md) · [第六阶段验收](docs/acceptance/06-manufacturing-core.md) · [第七阶段验收](docs/acceptance/07-insights/README.md) · [项目总验收报告](docs/acceptance/project-final-acceptance.md)
+
 
 ## 第五阶段 · 完整演示环境
 
@@ -11,7 +12,7 @@ docker compose up -d --build --wait
 docker compose ps
 ```
 
-打开 [管理台](http://127.0.0.1:15178)，登录后进入「质量看板」。[接口文档](http://127.0.0.1:15178/swagger-ui/index.html) 支持登录后复制 JWT 到 Authorize。[五分钟演示](docs/demo.md) · [发布验收](docs/acceptance/05-release.md)。首次启动自动执行 Flyway V1–V8 和演示账号初始化，包含 `BATCH-A-001`、10 块板、11 条质检记录。维修单由模拟器生成。
+打开 [管理台](http://127.0.0.1:15178)，登录后进入「质量看板」。[接口文档](http://127.0.0.1:15178/swagger-ui/index.html) 支持登录后复制 JWT 到 Authorize。[五分钟演示](docs/demo.md) · [发布验收](docs/acceptance/05-release.md)。首次启动自动执行 Flyway V1–V8 和演示账号初始化，包含 `BATCH-A-001`、10 块板、11 条质检记录，Flyway 会从现有版本增量升级。维修单由模拟器生成。
 
 | 账号 | 可演示的操作 |
 |---|---|
@@ -32,7 +33,7 @@ $env:MQTT_PORT = '11884'
 
 `user_workshop` 限定查询范围。生产工单关联单板，单板按序号关联历次质检，`batch_first_pass` 汇总初检。设备告警关联唯一维修单，维修动作逐条写入 `repair_history`。维修知识按型号和告警码检索。检测与维修记录用时间和工位辅助排查，实际原因由维修员确认。
 
-容器通过 `EMBEDDING_URL` 连接 BGE（默认宿主机 `host.docker.internal:18119`）。Linux 部署须使用容器能访问的模型地址。聊天服务使用 `AI_BASE_URL`、`AI_MODEL`、`AI_API_KEY`。服务离线时助手显示暂不可用，仍可提交维修记录。匿名 MQTT Broker 及演示账号适用于本地演示。定时日报、Excel 导出、Redis、Grafana 和 NL2SQL 属于后续扩展。
+容器通过 `EMBEDDING_URL` 连接 BGE（默认宿主机 `host.docker.internal:18119`）。Linux 部署须使用容器能访问的模型地址。聊天服务使用 `AI_BASE_URL`、`AI_MODEL`、`AI_API_KEY`。服务离线时助手显示暂不可用，仍可提交维修记录。匿名 MQTT Broker 及演示账号仅适用于本地演示。日报、Excel 导出、Redis 缓存、Grafana 和受限自然语言报表已在第七阶段交付；具体功能和限制见项目使用指南及验收报告。
 
 项目代码与仓库内自编模拟手册、工单和检测样例使用 [MIT 许可证](LICENSE)。样例均为虚构场景。依赖包与另行下载的 BGE 模型沿用各自许可证。
 
@@ -96,7 +97,7 @@ docker compose exec -T postgres pg_restore --exit-on-error -U smartcontrol -d sm
 
 ## 开发路线
 
-阅读 [项目总纲与架构](agent.md)，了解项目定位、首版范围、技术选型、跨模块规则及后续三阶段路线。已完成五阶段 MVP。下一轮扩展按 [第六至第八阶段规划](docs/roadmap/06-08-completion-plan.md) 顺序实施：P0 制造核心、P1 报表与 AI、P2 部署安全与运维；具体依赖、工时、任务、验收表和跨阶段完成标准均在规划文档中。
+阅读 [项目总纲与架构](agent.md) 了解项目定位、技术选型与跨模块规则。第六、七阶段已完成并验收；后续安全加固和运维扩展计划见[第六至第八阶段规划](docs/roadmap/06-08-completion-plan.md)。
 
 1. [业务骨架与车间权限](docs/phases/01-foundation.md)
 2. [生产工单与质量追溯](docs/phases/02-production-quality.md)

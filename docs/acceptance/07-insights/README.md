@@ -27,7 +27,7 @@
 
 ## 自动化验证
 
-最终 Maven `clean verify`：24 tests，0 failures，0 errors；JaCoCo 报告生成并执行关键类覆盖率门槛。前端 `npm run build` 成功。Compose 演示环境包含 PostgreSQL、MQTT、RocketMQ NameServer/Broker、Redis、API、Web，以及通过 `observability` profile 启用的 Prometheus/Grafana。
+最终 Maven `clean verify`：25 tests，0 failures，0 errors；JaCoCo 报告生成并执行关键类覆盖率门槛。前端 `npm run build` 成功。Compose 演示环境包含 PostgreSQL、MQTT、RocketMQ NameServer/Broker、Redis、API、Web，以及通过 `observability` profile 启用的 Prometheus/Grafana。
 
 ## 限制说明
 
